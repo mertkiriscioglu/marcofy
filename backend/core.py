@@ -65,14 +65,14 @@ _ALL = {"client:manage", "client:read", "member:invite_agency", "member:invite_c
         "project:manage", "project:read", "task:create", "task:update", "task:update_all", "task:read", "task:delete",
         "request:create", "request:triage", "request:read", "approval:request", "approval:read",
         "content:manage", "content:read", "campaign:manage", "campaign:read", "report:read", "audit:read",
-        "settings:manage", "file:upload", "comment:create", "comment:internal", "search"}
+        "settings:manage", "file:upload", "comment:create", "comment:internal", "search", "approval:internal", "ai:use"}
 
 PERMS = {
     "agency_admin": _ALL,
     "account_manager": _ALL - {"client:manage", "member:invite_agency", "audit:read", "settings:manage"},
     "specialist": {"client:read", "member:read", "project:read", "task:create", "task:update", "task:read",
                    "request:read", "approval:request", "approval:read", "content:manage", "content:read",
-                   "campaign:read", "file:upload", "comment:create", "comment:internal", "search"},
+                   "campaign:read", "file:upload", "comment:create", "comment:internal", "search", "ai:use"},
     "freelancer": {"member:read", "task:read", "task:update", "file:upload", "comment:create", "comment:internal"},
     "client_admin": {"member:invite_client", "member:read", "project:read", "task:read", "request:create",
                      "request:read", "approval:decide", "approval:read", "content:read", "campaign:read",
@@ -89,7 +89,7 @@ CLIENT_HIDDEN = {
     "requests": ["internal_notes", "assignee_id", "triage_note"],
     "projects": ["internal_notes", "budget", "member_ids"],
     "campaigns": ["internal_notes", "budget"],
-    "content_items": ["internal_notes"],
+    "content_items": ["internal_notes", "internal_reviews", "internal_approved_version_id"],
     "clients": ["team_user_ids", "internal_notes"],
 }
 

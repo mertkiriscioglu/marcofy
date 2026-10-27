@@ -61,9 +61,12 @@ export const PAUSE_REASONS = {
 export const CONTENT_STATUS = {
   draft: "Taslak",
   in_production: "Üretimde",
-  in_review: "Onayda",
-  revision_requested: "Revizyon İstendi",
+  internal_review: "İç İnceleme",
+  internal_approved: "İç Onaylı",
+  in_review: "Müşteri İncelemesi",
+  revision_requested: "Değişiklik İstendi",
   approved: "Onaylandı",
+  completed: "Tamamlandı",
   rejected: "Reddedildi",
   published: "Yayınlandı",
   archived: "Arşiv",
@@ -71,7 +74,7 @@ export const CONTENT_STATUS = {
 export const APPROVAL_STATUS = {
   pending: "Bekliyor",
   approved: "Onaylandı",
-  revision_requested: "Revizyon İstendi",
+  revision_requested: "Değişiklik İstendi",
   rejected: "Reddedildi",
   cancelled: "İptal (yeni versiyon)",
   expired: "Süresi Doldu",

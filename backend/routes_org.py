@@ -2,7 +2,7 @@ import re
 from typing import List, Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from core import (db, now_iso, new_id, nf, forbidden, can, require, principal, current_user, scope, get_scoped,
                   list_scoped, audit, queue_email, AGENCY_ROLES, CLIENT_ROLES, RANK, projection, now,
@@ -213,11 +213,24 @@ async def update_member(mid: str, body: MemberPatch, p: dict = Depends(principal
 class SlaIn(BaseModel):
     enabled: bool = True
     timezone: str = "Europe/Istanbul"
-    work_start: int = 9
-    work_end: int = 18
+    work_start: int = Field(9, ge=0, le=23)
+    work_end: int = Field(18, ge=1, le=24)
     work_days: List[int] = [0, 1, 2, 3, 4]
     holidays: List[str] = []
     policies: Optional[dict] = None
+
+    @model_validator(mode="after")
+    def _check(self):
+        from zoneinfo import ZoneInfo
+        if self.work_start >= self.work_end:
+            raise ValueError("Mesai başlangıcı bitişten önce olmalı")
+        if not self.work_days or any(d < 0 or d > 6 for d in self.work_days):
+            raise ValueError("Geçersiz çalışma günleri")
+        try:
+            ZoneInfo(self.timezone)
+        except Exception:
+            raise ValueError("Geçersiz saat dilimi")
+        return self
 
 
 class ClientIn(BaseModel):

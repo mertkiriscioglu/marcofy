@@ -20,7 +20,7 @@ const TONE = {
 const STATUS_TONE = {
   completed: "green", approved: "green", resolved: "green", closed: "slate", active: "blue", published: "green",
   in_progress: "blue", in_production: "blue", accepted: "blue", linked_to_task: "blue", triaged: "blue", planned: "sky",
-  internal_review: "purple", client_review: "amber", in_review: "amber", pending: "amber", submitted: "amber",
+  internal_review: "purple", internal_approved: "sky", client_review: "amber", in_review: "amber", pending: "amber", submitted: "amber",
   clarification_needed: "amber", revision_requested: "amber", blocked: "red", rejected: "red", declined: "red",
   cancelled: "slate", draft: "slate", backlog: "slate", archived: "slate", expired: "slate", suspended: "red", invited: "amber",
 };

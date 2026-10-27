@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { useApi, useWorkspace, errMsg } from "../lib/workspace";
 import { useClients, useProjects } from "../lib/options";
 import { PageHeader, Field, Panel } from "../components/common";
+import BriefAssist from "../components/BriefAssist";
 import { REQ_TYPES, CHANNELS, fromLocalInput } from "../lib/labels";
 
 const STEPS = ["İş tanımı", "Hedef & materyal", "Teslim & öncelik", "Dosyalar & gönder"];
@@ -62,6 +63,7 @@ export default function NewRequest() {
           </button>
         ))}
       </div>
+      <BriefAssist form={f} setForm={setF} />
       <Panel>
         {step === 0 && (
           <div className="space-y-4">

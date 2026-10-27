@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
+import Planner from "../components/Planner";
+import PlanImport from "../components/PlanImport";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -111,14 +113,25 @@ export default function Campaigns() {
   const { can } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(null);
-  const { data, reload } = useLoad(async () => (await api.get("/campaigns")).data, []);
+  const [selContent, setSelContent] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [tab, setTab] = useState("planner");
+  const [key, setKey] = useState(0);
+  const { data, reload } = useLoad(async () => (await api.get("/campaigns")).data, [key]);
+  const refresh = () => { reload(); setKey((k) => k + 1); };
   return (
     <div>
-      <PageHeader title="Kampanyalar" subtitle="Pazarlama planı: kampanya → içerik kartları. Her değişiklik yeni plan versiyonu olarak saklanır.">
+      <PageHeader title="Pazarlama Planlayıcı" subtitle="Yıllık, çeyreklik, aylık ve haftalık plan: kampanya → içerik kartları. Her değişiklik yeni plan versiyonu olarak saklanır.">
+        {can("content:manage") && can("ai:use") && <Button variant="outline" onClick={() => setImportOpen(true)} data-testid="plan-import-btn"><Sparkles className="w-4 h-4 mr-2" />Plan içe aktar (AI)</Button>}
         {can("campaign:manage") && <Button onClick={() => setOpen(true)} data-testid="new-campaign-btn"><Plus className="w-4 h-4 mr-2" />Yeni kampanya</Button>}
       </PageHeader>
-      {data && !data.length && <Empty>Henüz kampanya yok.</Empty>}
-      <div className="space-y-3">
+      <div className="flex gap-1 mb-4">
+        <Button size="sm" variant={tab === "planner" ? "secondary" : "ghost"} onClick={() => setTab("planner")} data-testid="campaigns-tab-planner">Planlayıcı</Button>
+        <Button size="sm" variant={tab === "list" ? "secondary" : "ghost"} onClick={() => setTab("list")} data-testid="campaigns-tab-list">Kampanya listesi</Button>
+      </div>
+      {tab === "planner" && <Planner key={key} onOpenCampaign={setSel} onOpenContent={setSelContent} />}
+      {tab === "list" && data && !data.length && <Empty>Henüz kampanya yok.</Empty>}
+      <div className={`space-y-3 ${tab === "list" ? "" : "hidden"}`}>
         {(data || []).map((c) => (
           <button key={c.id} onClick={() => setSel(c.id)} className="w-full text-left bg-card border rounded-xl p-5 hover:border-primary transition-colors flex flex-col sm:flex-row sm:items-center gap-3" data-testid={`campaign-row-${c.id}`}>
             <div className="flex-1 min-w-0">
@@ -130,7 +143,9 @@ export default function Campaigns() {
           </button>
         ))}
       </div>
-      <CampaignForm open={open} onOpenChange={setOpen} onDone={reload} />
+      <CampaignForm open={open} onOpenChange={setOpen} onDone={refresh} />
+      <PlanImport open={importOpen} onOpenChange={setImportOpen} onDone={refresh} />
+      <ContentDrawer id={selContent} onClose={() => setSelContent(null)} onChanged={refresh} />
       <Sheet open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
           <SheetHeader><SheetTitle>{data?.find((c) => c.id === sel)?.name}</SheetTitle></SheetHeader>

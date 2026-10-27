@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Upload, Send } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -13,9 +13,10 @@ import { useClients } from "../lib/options";
 import { PageHeader, Field, StatusBadge, VisibilityBadge, Panel, Comments } from "../components/common";
 import { MonthCalendar } from "./Tasks";
 import { VersionPreview } from "./ApprovalDetail";
+import ContentWorkflow from "../components/ContentWorkflow";
 import { CHANNELS, CONTENT_STATUS, fmtDateTime, fromLocalInput, toLocalInput } from "../lib/labels";
 
-const DOT = { draft: "bg-slate-400", in_production: "bg-blue-400", in_review: "bg-amber-400", revision_requested: "bg-amber-600", approved: "bg-emerald-400", rejected: "bg-red-400", published: "bg-emerald-600", archived: "bg-slate-600" };
+const DOT = { draft: "bg-slate-400", in_production: "bg-blue-400", internal_review: "bg-violet-500", internal_approved: "bg-sky-500", in_review: "bg-amber-400", revision_requested: "bg-amber-600", approved: "bg-emerald-400", completed: "bg-emerald-700", rejected: "bg-red-400", published: "bg-emerald-600", archived: "bg-slate-600" };
 
 export function ContentForm({ open, onOpenChange, onDone, campaignId, clientId }) {
   const api = useApi();
@@ -97,9 +98,6 @@ function ContentDrawer({ id, onClose, onChanged }) {
     setBusy(true);
     try { await api.post(`/content/${id}/versions`, fd); toast.success("Yeni versiyon yüklendi"); setNote(""); done(); } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); e.target.value = ""; }
   };
-  const requestApproval = async () => {
-    try { await api.post(`/content/${id}/request-approval`, {}); toast.success("Onay talebi müşteriye gönderildi"); done(); } catch (err) { toast.error(errMsg(err)); }
-  };
   const updatePublish = async (v) => {
     try { await api.patch(`/content/${id}`, { publish_at: fromLocalInput(v) }); done(); } catch (err) { toast.error(errMsg(err)); }
   };
@@ -115,6 +113,7 @@ function ContentDrawer({ id, onClose, onChanged }) {
               <SheetTitle className="text-2xl">{c.title}</SheetTitle>
             </SheetHeader>
             <div className="flex flex-wrap gap-2"><StatusBadge status={c.status} testid="content-status" />{ctx.side === "agency" && <VisibilityBadge v={c.visibility} />}</div>
+            <ContentWorkflow c={c} onDone={done} />
             {can("content:manage") ? (
               <Field label="Yayın tarihi"><Input type="datetime-local" defaultValue={toLocalInput(c.publish_at)} onBlur={(e) => updatePublish(e.target.value)} data-testid="content-drawer-publish" /></Field>
             ) : <p className="text-sm">Yayın: {fmtDateTime(c.publish_at)}</p>}
@@ -128,9 +127,6 @@ function ContentDrawer({ id, onClose, onChanged }) {
                     <Upload className="w-4 h-4" />{busy ? "Yükleniyor…" : `v${(c.latest_version || 0) + 1} yükle`}
                     <input type="file" className="hidden" onChange={upload} disabled={busy} data-testid="version-upload-input" />
                   </label>
-                  {can("approval:request") && latest && !c.cycles.some((cy) => cy.artifact_version_id === latest.id && cy.status !== "cancelled") && (
-                    <Button onClick={requestApproval} data-testid="request-approval-btn"><Send className="w-4 h-4 mr-2" />v{latest.version_no} için onay iste</Button>
-                  )}
                 </div>
               </Panel>
             )}

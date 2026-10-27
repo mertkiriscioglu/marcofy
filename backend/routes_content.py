@@ -103,7 +103,7 @@ async def update_content(cid: str, body: ContentPatch, p: dict = Depends(require
     upd = body.model_dump(exclude_unset=True)
     if upd.get("campaign_id"):
         await _check_links(p, ci["client_id"], upd["campaign_id"])
-    if upd.get("visibility") == "internal" and ci["status"] in ("in_review", "approved", "revision_requested"):
+    if upd.get("visibility") == "internal" and ci["status"] in ("in_review", "approved", "revision_requested", "completed"):
         raise HTTPException(status_code=409, detail="Onay sürecindeki içerik gizlenemez")
     upd["updated_at"] = now_iso()
     await db.content_items.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": upd})
@@ -125,8 +125,8 @@ async def add_version(cid: str, file: UploadFile = File(...), note: str = Form("
     await db.artifact_versions.insert_one(dict(v))
     await db.approval_cycles.update_many({"agency_id": p["agency_id"], "content_item_id": cid, "status": "pending"},
                                          {"$set": {"status": "cancelled", "closed_at": now_iso()}})
-    if doc["status"] in ("draft", "revision_requested", "rejected", "in_review"):
-        await db.content_items.update_one({"id": cid}, {"$set": {"status": "in_production"}})
+    if doc["status"] != "completed":
+        await db.content_items.update_one({"id": cid}, {"$set": {"status": "in_production", "internal_approved_version_id": None}})
     await audit(p, "content_item", cid, "version_added", None, {"version_no": v["version_no"]})
     return v
 
@@ -141,6 +141,8 @@ async def request_approval(cid: str, body: ApprovalRequestIn, p: dict = Depends(
     v = await db.artifact_versions.find_one({"agency_id": p["agency_id"], "content_item_id": cid, "version_no": ci["latest_version"]}, {"_id": 0})
     if not v:
         raise HTTPException(status_code=409, detail="Önce bir versiyon yükleyin")
+    if ci.get("status") != "internal_approved" or ci.get("internal_approved_version_id") != v["id"]:
+        raise HTTPException(status_code=409, detail="Müşteri onayından önce bu versiyon iç incelemeden onay almalı")
     if await db.approval_cycles.find_one({"agency_id": p["agency_id"], "artifact_version_id": v["id"], "status": {"$ne": "cancelled"}}):
         raise HTTPException(status_code=409, detail="Bu versiyon için onay süreci zaten açıldı")
     cy = {"id": new_id(), "agency_id": p["agency_id"], "client_id": ci["client_id"], "content_item_id": cid,
@@ -155,6 +157,66 @@ async def request_approval(cid: str, body: ApprovalRequestIn, p: dict = Depends(
     await notify(p["agency_id"], rec, "approval.requested", f"Onayınız bekleniyor: {ci['title']} (v{v['version_no']})",
                  body.message or "Yeni bir tasarım versiyonu onayınıza sunuldu.", f"/c/approvals/{cy['id']}", dedupe=f"appr-req:{cy['id']}")
     return cy
+
+
+# ---------- Internal review & completion ----------
+async def _latest_version(p, ci):
+    v = await db.artifact_versions.find_one({"agency_id": p["agency_id"], "content_item_id": ci["id"], "version_no": ci["latest_version"]}, {"_id": 0})
+    if not v:
+        raise HTTPException(status_code=409, detail="Önce bir versiyon yükleyin")
+    return v
+
+
+@router.post("/content/{cid}/internal-review")
+async def submit_internal_review(cid: str, p: dict = Depends(require("approval:request"))):
+    ci = await get_scoped(p, "content_items", cid)
+    if ci["status"] not in ("draft", "in_production", "revision_requested", "rejected"):
+        raise HTTPException(status_code=409, detail="Bu içerik şu an iç incelemeye gönderilemez")
+    v = await _latest_version(p, ci)
+    await db.content_items.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"status": "internal_review", "updated_at": now_iso()}})
+    await audit(p, "content_item", cid, "internal_review_requested", None, {"version_no": v["version_no"]})
+    rec = await staff_for_client(p["agency_id"], ci["client_id"])
+    await notify(p["agency_id"], [u for u in rec if u != p["user_id"]], "content.internal_review", f"İç inceleme: {ci['title']} v{v['version_no']}",
+                 "Bir versiyon iç onayınızı bekliyor.", "/a/calendar", dedupe=f"int-rev:{v['id']}")
+    return await _content_detail(p, cid)
+
+
+class InternalDecisionIn(BaseModel):
+    decision: Literal["approved", "changes_requested"]
+    comment: Optional[str] = ""
+
+
+@router.post("/content/{cid}/internal-decision")
+async def internal_decision(cid: str, body: InternalDecisionIn, p: dict = Depends(require("approval:internal"))):
+    ci = await get_scoped(p, "content_items", cid)
+    if ci["status"] != "internal_review":
+        raise HTTPException(status_code=409, detail="İçerik iç incelemede değil")
+    if body.decision == "changes_requested" and not (body.comment or "").strip():
+        raise HTTPException(status_code=422, detail="Değişiklik talebi için yorum zorunludur")
+    v = await _latest_version(p, ci)
+    review = {"id": new_id(), "version_no": v["version_no"], "artifact_version_id": v["id"], "decision": body.decision,
+              "comment": body.comment, "reviewer_id": p["user_id"], "reviewer_name": p.get("name") or p["email"], "decided_at": now_iso()}
+    upd = {"status": "internal_approved" if body.decision == "approved" else "in_production", "updated_at": now_iso(),
+           "internal_approved_version_id": v["id"] if body.decision == "approved" else None}
+    res = await db.content_items.update_one({"id": cid, "agency_id": p["agency_id"], "status": "internal_review"},
+                                            {"$set": upd, "$push": {"internal_reviews": review}})
+    if not res.modified_count:
+        raise HTTPException(status_code=409, detail="Bu inceleme zaten sonuçlandı")
+    await audit(p, "content_item", cid, f"internal_{body.decision}", {"status": "internal_review"}, {"status": upd["status"], "version_no": v["version_no"]})
+    if body.decision == "changes_requested":
+        await notify(p["agency_id"], [v["created_by"]], "content.internal_changes", f"İç inceleme: değişiklik istendi – {ci['title']}",
+                     body.comment, "/a/calendar", dedupe=f"int-chg:{review['id']}")
+    return await _content_detail(p, cid)
+
+
+@router.post("/content/{cid}/complete")
+async def complete_content(cid: str, p: dict = Depends(require("content:manage"))):
+    ci = await get_scoped(p, "content_items", cid)
+    if ci["status"] != "approved":
+        raise HTTPException(status_code=409, detail="Yalnızca müşteri onaylı içerik tamamlanabilir")
+    await db.content_items.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"status": "completed", "completed_at": now_iso(), "updated_at": now_iso()}})
+    await audit(p, "content_item", cid, "completed", {"status": "approved"}, {"status": "completed"})
+    return await _content_detail(p, cid)
 
 
 # ---------- Approvals ----------

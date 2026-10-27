@@ -31,9 +31,13 @@ def _workday(d, cal):
     return d.weekday() in cal["work_days"] and d.date().isoformat() not in cal.get("holidays", [])
 
 
+def _day_bounds(t, cal):
+    mid = t.replace(hour=0, minute=0, second=0, microsecond=0)
+    return mid + timedelta(hours=cal["work_start"]), mid + timedelta(hours=cal["work_end"])
+
+
 def _next_day_start(t, cal):
-    n = (t + timedelta(days=1)).replace(hour=cal["work_start"], minute=0, second=0, microsecond=0)
-    return n
+    return (t + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=cal["work_start"])
 
 
 def add_business_minutes(start, minutes, cal):
@@ -44,8 +48,7 @@ def add_business_minutes(start, minutes, cal):
         if not _workday(t, cal):
             t = _next_day_start(t, cal)
             continue
-        ds = t.replace(hour=cal["work_start"], minute=0, second=0, microsecond=0)
-        de = t.replace(hour=cal["work_end"], minute=0, second=0, microsecond=0)
+        ds, de = _day_bounds(t, cal)
         if t < ds:
             t = ds
         if t >= de:
@@ -70,8 +73,7 @@ def business_minutes_between(a, b, cal):
         if not _workday(t, cal):
             t = _next_day_start(t, cal)
             continue
-        ds = t.replace(hour=cal["work_start"], minute=0, second=0, microsecond=0)
-        de = t.replace(hour=cal["work_end"], minute=0, second=0, microsecond=0)
+        ds, de = _day_bounds(t, cal)
         if t < ds:
             t = ds
         if t >= de:
