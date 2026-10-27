@@ -1,0 +1,43 @@
+{
+  "summary": "Phase 2 testing (iteration 3). Backend: the new test_phase2.py passed 20/20. One first-run failure was a test-infra ConnectionError on a requests keep-alive socket left idle through a 5-minute sleep; it passed on rerun. Regression suites: 90/90 after updating the old content-approval test, which now does internal review before request-approval, as intended. SLA end-to-end was run on real clocks with a 24/7 fast policy (work_end=24): (1) invalid SLA (start>=end, bad timezone, work_end 25, day 7) returns 422; (2) urgent client submit gives P2 with response 2 min and resolution 4 min running; (3) accept P1 records first_response (state 'met'), recomputes resolution to started+3 min, and auto-assigns to the AM account owner; (4) pause awaiting_client_assets gives state paused, double pause 409, bad reason 422, and resume shifts resolution_due by exactly paused_minutes; (5) clarify pauses the clock with reason awaiting_client_info, and the client reply resumes it and records the pause; (6) after due, the worker created exactly one sla.breached notification per request and clock (deduped across ticks), sent to the assignee or to the account owner as backup, and sla.at_risk fired too; (7) resolve after breach gives 'missed', resolve before due gives 'met', and /reports/operations shows sla_met>=1 and sla_breached>=2; (8) business hours: a request submitted Tue 22:01 Istanbul with the default calendar got response due the next working day inside 09-18 (also checked with deterministic sla.py unit tests). sla.escalated (2h after breach) was not tested because of the time window. Content workflow (API): every transition and guard listed in the request was checked: 409 without a version, 409 on request-approval before internal approval, 403 when a specialist makes the internal decision, 422 on changes_requested without a comment, 422 on a client non-approve without a comment, 409 on a second decision, 409 on a stale or non-latest cycle, 409 on complete before approval. Revision then v2 requires internal review again, and a rejected item can go back to internal review. Clients never receive internal_reviews or internal_approved_version_id. AI (real LLM, 6 calls): brief-assist works for a client and for an agency user with client_id; freelancer and approver get 403; a forced daily limit gives 429; another tenant's client_id gives 404. Plan import accepts CSV (; delimiter) and XLSX and turns them into cards; client users get 403, the other tenant 404, .txt and header-only files 422; confirm creates internal draft content, a second confirm returns 409 and empty cards 422. Frontend (Playwright, Clerk ticket sign-in): the planner defaults to the quarter view, the year/quarter/month/week switch, prev/next and labels work, and a planner dot opens the content drawer with a 5-step stepper. Send-internal-review, then internal-approve (changes button disabled until a comment is typed), then request-approval, all in the UI. The client approver portal page shows no internal review info, revision/reject are disabled without a comment, and approve works. Admin complete-content-btn moves the item to completed. The plan-import dialog flow (client select, file, parse, edit title, uncheck a card, confirm) creates exactly one edited internal draft. On /c/requests/new, brief-assist does not touch the form until a suggestion is applied; brief-apply-format and brief-apply-all-btn fill the fields.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/requests/{id}/triage (accept while paused)", "issue": "If the SLA is paused (e.g. after clarify), accept clears sla.paused_at but does not add the current pause duration to paused_minutes and does not append it to sla.pauses. Resolution due is recomputed only from the earlier paused_minutes, so client-waiting time counts against the agency. Fix: call _resume() logic before recomputing"},
+      {"endpoint": "POST /api/requests/{id}/pause + resume", "issue": "_resume shifts only resolution_due_at. If the pause happens before the first response (pause is allowed on 'submitted'), response_due_at is not extended, and the response clock can show 'breached' right after resume"},
+      {"endpoint": "POST /api/ai/brief-assist", "issue": "_quota() runs before get_scoped(client_id), so 404 or invalid calls still use up the 40/day quota. Validate first, then count"},
+      {"endpoint": "POST /api/ai/plan-import", "issue": "Date-only publish_at from the LLM is stored as UTC midnight (03:00 Istanbul, and it shows 12:00 AM in UTC browsers). Consider using the agency or client timezone and a default hour such as 10:00"},
+      {"endpoint": "POST /api/ai/plan-import", "issue": "LLM warnings shown in the UI leak schema field names ('caption', 'publish_at') to Turkish users. Tell the prompt to use the Turkish labels"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Content drawer", "issues": ["The sonner toast (top-right) covers the drawer close (X) button for a few seconds after each workflow action"]},
+      {"screen": "Plan import dialog", "issues": ["content_type is a free-text Input, unlike channel, which is a Select. Use a Select with CONTENT_TYPES; the backend silently changes unknown values to 'post'"]},
+      {"screen": "Brief assist", "issues": ["Applied suggestions get no 'applied' state, and the long suggestion panel pushes the form far below the fold. Consider collapsing it after apply-all"]},
+      {"screen": "Global", "issues": ["Console warning: a Radix DialogContent has no DialogTitle (accessibility)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phase2.py", "/app/backend/tests/test_blacklion_api.py", "/app/backend/tests/test_phase1.py", "/app/backend/tests/test_iter2_fixes.py", "/app/test_reports/pytest/pytest_results_iter3.xml"],
+  "action_items": [
+    "Fix triage-accept-while-paused: fold the current pause into paused_minutes and pauses before recomputing resolution_due",
+    "Extend response_due_at on resume when first_response_at is still null",
+    "Move the AI _quota() call after input and tenant validation in brief-assist",
+    "Plan import: interpret date-only publish_at in the client timezone; ask the LLM for Turkish warning labels; use a Select for content_type"
+  ],
+  "critical_code_review_comments": [
+    "workers.check_sla is N+1 (a client lookup plus an admin lookup per open request every 60s). Fine for an MVP; batch the client and admin lookups per agency later",
+    "sla.escalated could not be checked at runtime (it needs 2h past due). The code path is the same dedupe pattern as breached and looks correct",
+    "Planner parses date-only campaign period_start/period_end with new Date('YYYY-MM-DD') (UTC), so in negative-offset timezones bars can start one day early",
+    "routes_ai MODEL is ('anthropic','claude-sonnet-5-5'); real calls succeeded through the Emergent key"
+  ],
+  "updated_files": ["/app/backend/tests/test_phase2.py (new)", "/app/backend/tests/test_blacklion_api.py (content approval test now does internal review first)"],
+  "success_rate": {"backend": "100% (110/110 incl. regression; 1 infra flake on first run)", "frontend": "100%"},
+  "seed_data_creation": "TEST_SLA_BH client (default SLA); TEST_sla_* requests and TEST_wf* content under TEST_Müşteri A; TEST_UI kampanya + TEST_UI içerik (completed); TEST_UIimport edited and TEST_ plan-import drafts. TEST_Müşteri A SLA is temporarily set to the fast 24/7 policy and restored in fixture teardown. No DEMO data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "flaky_tests": ["test_phase2.py::TestContentWorkflow::test_full_flow failed once with requests ConnectionError (RemoteDisconnected). The ca_admin keep-alive socket was idle about 5 minutes during the SLA wait test and the ingress closed it. It passed on rerun. This is test infra, not an app bug"],
+  "context_for_next_testing_agent": "Run regression: cd /app/backend/tests && python -m pytest test_phase1.py test_blacklion_api.py test_iter2_fixes.py (xdist). Run Phase 2 sequentially: python -m pytest test_phase2.py -n 0 (about 6 minutes; it waits for real SLA breaches and worker ticks; 5 LLM calls). UI tickets: /root/.venv/bin/python /tmp/ticket.py admin ca_admin ca_approver > /tmp/tickets.json (single-use; the script adds a User-Agent header or Clerk returns 403), then open /sign-in?__clerk_ticket=<t>. Mongo DB name is test_database (used only to force the AI quota 429). Not tested: sla.escalated (2h), /a/requests/new brief-assist UI (the API was tested for the agency side)."
+}

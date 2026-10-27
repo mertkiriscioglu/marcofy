@@ -226,6 +226,9 @@ async def triage(rid: str, body: TriageIn, p: dict = Depends(require("request:tr
     sla = r.get("sla")
     if sla and not sla.get("first_response_at"):
         upd["sla.first_response_at"] = ts.isoformat()
+    if body.action == "accept" and sla and sla.get("paused_at"):
+        await _resume(p, r, upd, ts)
+        sla = {**sla, "paused_minutes": upd.get("sla.paused_minutes", sla.get("paused_minutes", 0))}
     if body.action == "accept":
         if not body.priority:
             raise HTTPException(status_code=422, detail="Öncelik seçilmeli")
@@ -235,8 +238,6 @@ async def triage(rid: str, body: TriageIn, p: dict = Depends(require("request:tr
             pol = cal["policies"][body.priority]
             due = add_business_minutes(started, pol["resolution_minutes"] + sla.get("paused_minutes", 0), cal)
             upd.update({"sla.priority": body.priority, "sla.priority_confirmed": True, "sla.resolution_due_at": due.isoformat()})
-            if sla.get("paused_at"):
-                upd.update({"sla.paused_at": None, "sla.pause_reason": None})
         if body.priority == "P1" and cal.get("enabled") and not r.get("assignee_id"):
             assignee = await auto_assign(p["agency_id"], c)
             if assignee:
@@ -301,6 +302,8 @@ async def _resume(p, r, upd, ts):
         due = add_business_minutes(parse_dt(sla["resolution_due_at"]), mins, cal) if mins else parse_dt(sla["resolution_due_at"])
         upd.update({"sla.paused_at": None, "sla.pause_reason": None, "sla.resolution_due_at": due.isoformat(),
                     "sla.paused_minutes": sla.get("paused_minutes", 0) + mins})
+        if mins and not sla.get("first_response_at") and not upd.get("sla.first_response_at") and sla.get("response_due_at"):
+            upd["sla.response_due_at"] = add_business_minutes(parse_dt(sla["response_due_at"]), mins, cal).isoformat()
         upd["sla.pauses"] = sla.get("pauses", []) + [{"from": sla["paused_at"], "to": ts.isoformat(), "reason": sla.get("pause_reason"), "minutes": mins}]
 
 

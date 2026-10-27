@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="20" time="353.996" timestamp="2026-10-27T19:06:14.167334+00:00" hostname="agent-env-6db5ffed-358d-43e2-a0d2-1ad8b282568b"><testcase classname="tests.test_phase2.TestSlaConfig" name="test_invalid_sla_422" time="2.639" /><testcase classname="tests.test_phase2.TestSlaConfig" name="test_work_end_24_persisted" time="0.616" /><testcase classname="tests.test_phase2.TestSlaMath" name="test_after_hours_next_day" time="0.001" /><testcase classname="tests.test_phase2.TestSlaMath" name="test_friday_evening_to_monday" time="0.000" /><testcase classname="tests.test_phase2.TestSlaMath" name="test_between" time="0.000" /><testcase classname="tests.test_phase2.TestSlaMath" name="test_24h_calendar" time="0.000" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_submit_running" time="0.000" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_client_hidden_fields" time="0.081" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_accept_p1_response_met_and_assign" time="0.000" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_pause_resume_shift" time="70.921" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_clarify_pause_and_reply" time="0.446" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_business_hours_after_18" time="0.252" /><testcase classname="tests.test_phase2.TestSlaFlow" name="test_breach_notifications_dedupe_and_report" time="248.912" /><testcase classname="tests.test_phase2.TestContentWorkflow" name="test_full_flow" time="5.284"><failure message="requests.exceptions.ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))">/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:793: in urlopen
+    response = self._make_request(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:540: in _make_request
+    response = conn.getresponse()
+               ^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:638: in getresponse
+    httplib_response = super().getresponse()
+                       ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:1443: in getresponse
+    response.begin()
+/usr/local/lib/python3.11/http/client.py:337: in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:306: in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+E   http.client.RemoteDisconnected: Remote end closed connection without response
+
+During handling of the above exception, another exception occurred:
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:696: in send
+    resp = conn.urlopen(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:847: in urlopen
+    retries = retries.increment(
+/root/.venv/lib/python3.11/site-packages/urllib3/util/retry.py:510: in increment
+    raise reraise(type(error), error, _stacktrace)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/util/util.py:38: in reraise
+    raise value.with_traceback(tb)
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:793: in urlopen
+    response = self._make_request(
+/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:540: in _make_request
+    response = conn.getresponse()
+               ^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:638: in getresponse
+    httplib_response = super().getresponse()
+                       ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:1443: in getresponse
+    response.begin()
+/usr/local/lib/python3.11/http/client.py:337: in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/http/client.py:306: in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+E   urllib3.exceptions.ProtocolError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+
+During handling of the above exception, another exception occurred:
+test_phase2.py:222: in test_full_flow
+    cv = ca.get(f"/content/{cid}")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+conftest.py:57: in call
+    return getattr(self.s, m)(API + path, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:671: in get
+    return self.request("GET", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:651: in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:784: in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/adapters.py:711: in send
+    raise ConnectionError(err, request=request)
+E   requests.exceptions.ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))</failure></testcase><testcase classname="tests.test_phase2.TestContentWorkflow" name="test_reject_then_reenter_and_stale_cycle" time="2.133" /><testcase classname="tests.test_phase2.TestAI" name="test_brief_assist_client" time="14.869" /><testcase classname="tests.test_phase2.TestAI" name="test_brief_assist_perm_and_quota" time="0.510" /><testcase classname="tests.test_phase2.TestAI" name="test_plan_import_errors" time="0.445" /><testcase classname="tests.test_phase2.TestAI" name="test_plan_import_csv_confirm" time="2.607" /><testcase classname="tests.test_phase2.TestAI" name="test_plan_import_xlsx" time="3.995" /></testsuite></testsuites>

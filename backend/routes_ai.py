@@ -3,6 +3,7 @@ import csv
 import json
 import os
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
@@ -64,9 +65,9 @@ BRIEF_FIELDS = ["title", "format", "purpose", "audience", "brand_materials", "de
 
 @router.post("/brief-assist")
 async def brief_assist(body: BriefIn, p: dict = Depends(require("request:create"))):
-    await _quota(p)
     cid = p["client_id"] if p["side"] == "client" else body.client_id
     client = await get_scoped(p, "clients", cid) if cid else {}
+    await _quota(p)
     system = ("Sen bir pazarlama ajansında kıdemli bir brif editörüsün. Türkçe yaz. Müşterinin yarım brifini tamamlamak için "
               "kısa, somut öneriler üret. Uydurma rakam, marka iddiası veya tarih ekleme; bilinmeyen bilgiyi soru olarak sor. "
               "Yalnızca geçerli JSON döndür.")
@@ -137,8 +138,10 @@ async def plan_import(file: UploadFile = File(...), client_id: str = Form(...), 
               f"Tablo (ilk satır başlık olabilir):\n{table}\n\n"
               f'Şema: {{"cards": [{{"title": str, "channel": one of {CHANNELS}, "content_type": one of {CONTENT_TYPES}, '
               '"publish_at": "YYYY-MM-DD" veya "YYYY-MM-DDTHH:MM" veya null, "caption": str, "notes": str}], "warnings": [str]}. '
-              "Her içerik/yayın satırı bir kart olsun (en fazla 100). Tarih belirsizse null ver ve warnings'e yaz.")
+              "Her içerik/yayın satırı bir kart olsun (en fazla 100). Tarih belirsizse null ver ve warnings'e yaz. "
+              "warnings maddelerini Türkçe yaz ve alan adları yerine Türkçe etiketler kullan (başlık, platform, format, yayın tarihi, metin).")
     data = await llm_json(system, prompt)
+    tz = ZoneInfo((client.get("sla") or {}).get("timezone") or "Europe/Istanbul")
     cards = []
     for c in (data.get("cards") or [])[:100]:
         title = str(c.get("title") or "").strip()[:200]
@@ -146,7 +149,13 @@ async def plan_import(file: UploadFile = File(...), client_id: str = Form(...), 
             continue
         pub = c.get("publish_at")
         try:
-            pub = datetime.fromisoformat(str(pub)).replace(tzinfo=timezone.utc).isoformat() if pub else None
+            if pub:
+                d = datetime.fromisoformat(str(pub))
+                if len(str(pub)) <= 10:
+                    d = d.replace(hour=10)
+                pub = (d if d.tzinfo else d.replace(tzinfo=tz)).astimezone(timezone.utc).isoformat()
+            else:
+                pub = None
         except ValueError:
             pub = None
         cards.append({"key": new_id(), "title": title, "channel": c.get("channel") if c.get("channel") in CHANNELS else "instagram",

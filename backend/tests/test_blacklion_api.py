@@ -302,6 +302,8 @@ class TestContentApprovals:
         v1 = ad.post(f"/content/{cid}/versions", files={"file": ("TEST_v1.png", b"\x89PNG fake1", "image/png")}, data={"note": "v1"})
         assert v1.status_code == 200, v1.text
         assert v1.json()["version_no"] == 1
+        assert ad.post(f"/content/{cid}/request-approval", json={}).status_code == 409  # needs internal approval first
+        ad.post(f"/content/{cid}/internal-review"); ad.post(f"/content/{cid}/internal-decision", json={"decision": "approved"})
         cy1 = ad.post(f"/content/{cid}/request-approval", json={"message": "TEST"}).json()
         assert cy1["status"] == "pending"
         notes = ap.get("/notifications").json()["items"]
@@ -311,6 +313,7 @@ class TestContentApprovals:
         # v2 cancels v1 pending cycle
         ad.post(f"/content/{cid}/versions", files={"file": ("TEST_v2.png", b"\x89PNG fake2", "image/png")})
         assert ap.post(f"/approvals/{cy1['id']}/decisions", json={"decision": "approved"}).status_code == 409
+        ad.post(f"/content/{cid}/internal-review"); ad.post(f"/content/{cid}/internal-decision", json={"decision": "approved"})
         cy2 = ad.post(f"/content/{cid}/request-approval", json={}).json()
         cv = ap.get(f"/approvals/{cy2['id']}").json()
         assert "SECRET_NOTE" not in str(cv) and len(cv["content"]["versions"]) == 2

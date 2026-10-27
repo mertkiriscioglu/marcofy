@@ -88,7 +88,12 @@ export default function PlanImport({ open, onOpenChange, onDone }) {
                       <SelectContent>{Object.entries(CHANNELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <Input className="col-span-2" value={c.content_type} onChange={(e) => upd(i, "content_type", e.target.value)} />
+                  <div className="col-span-2">
+                    <Select value={c.content_type} onValueChange={(v) => upd(i, "content_type", v)}>
+                      <SelectTrigger data-testid={`import-card-type-${i}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>{[["post", "Gönderi"], ["story", "Hikaye"], ["reel", "Reels"], ["carousel", "Karusel"], ["video", "Video"], ["banner", "Banner"]].map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
                   <Input className="col-span-3" type="datetime-local" value={c.publish_at} onChange={(e) => upd(i, "publish_at", e.target.value)} />
                 </div>
               ))}

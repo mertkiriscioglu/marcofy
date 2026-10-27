@@ -18,7 +18,14 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - Built early (Phase 2 modules, smoke-tested only): requests + SLA timers/pausing/auto-assign, versioned content approvals, campaigns w/ plan versions, social calendar, reports + CSV, weekly digest.
 - Tests: iteration_2 – backend 90/90, frontend 100%.
 
+## Phase 2 (2026-10-27, user-approved)
+- Marketing Planner: yearly / quarterly / monthly / weekly timeline (campaign bars + content dots), list tab.
+- Full content approval workflow: draft → in production → internal review (agency admin/AM decide) → internal approved → client review → approved / changes requested / rejected → completed. Client approval blocked without internal approval of latest version; internal review history hidden from clients.
+- Response-time tracking (SLA) tested end-to-end on real clocks (24/7 fast policy + business-hours case): response/resolution clocks, P1 auto-assign, pause/resume/clarify, breach + at-risk notifications (deduped), met/missed, reports. Fixed: accept-while-paused and pre-response pause now shift the right due dates; SLA profile validation (work_end up to 24, timezone).
+- AI (Claude Sonnet 5.5 via Emergent key): brief helper (/api/ai/brief-assist, suggestions applied only by user), plan spreadsheet import (.xlsx/.csv → reviewable draft cards → confirm creates internal draft content items). 40 AI calls/user/day.
+- Tests: iteration_3 – backend 110/110 (incl. regressions), frontend 100%.
+
 ## Backlog
-- P0 (Phase 2, awaiting approval): marketing planner yearly/quarterly/monthly/weekly views; approval workflow stages incl. internal review; full SLA test pass; notification preferences.
+- P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.
 - P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.
 - P2: integrations (Drive/Slack), SaaS onboarding/plans/billing, MFA for admins.
