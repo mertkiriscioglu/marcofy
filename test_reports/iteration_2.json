@@ -1,0 +1,26 @@
+{
+  "summary": "Retest of iteration_1 fixes. Backend: 90/90 tests pass (68 regression tests in test_phase1.py + test_blacklion_api.py, plus 22 new ones in test_iter2_fixes.py). Scope narrowing works: scope() wraps the predicate in $and, so ?client_id/?project_id/?assignee_id/?status can only narrow results. Client-side callers ignore ?client_id and get their own client's rows only. For the AM, /projects?client_id=<non-team> returns 404 and the other lists return []. The get_scoped id override is fixed: clientb GET client A returns 404, the AM GET/POST on a non-team client returns 404, and the freelancer gets 404 on project comments. Replaying an Idempotency-Key request after assign+triage returns no assignee_id, triage_note or internal_notes. DELETE /clients cascades: the project and task return 404, disappear from lists, and overview open_tasks/delayed_count go back down. A file upload with a valid extension returns 200, and a bad extension returns 422. The 502 path on storage failure was checked by code review only, because a storage outage could not be forced. Frontend (Playwright with Clerk ticket sign-in): admin lands on /a/overview; signing out through the UserButton goes to /sign-in and clears bl_membership. clienta.admin then lands on /c/home. An admin membership id planted in localStorage while signed in as clienta self-corrects to /c/home, and refresh keeps the session. The Tasks page defaults to 'Görevlerim' (GET /api/tasks?mine=true); task-mine-toggle switches to 'Tüm Görevler' (GET /api/tasks).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Tasks page", "issues": ["task-mine-toggle label shows the current state ('Yalnızca bana atananlar' / 'Tüm görünür görevler') instead of the action, so it reads ambiguously as a button. Consider a segmented control or an action label ('Tümünü göster')"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter2_fixes.py", "/app/backend/tests/test_phase1.py", "/app/backend/tests/test_blacklion_api.py", "/app/test_reports/pytest/pytest_results_iter2.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "core.list_scoped still uses {**scope, **extra}. This is safe now only because scope lives under '$and'. If a future caller passes an extra containing a '$and' key, it would silently replace the scope. Make it {'$and': [scope_pred, extra]} or assert that '$and' is not in extra",
+    "Inconsistency: when an agency user passes ?client_id=<non-team>, /projects returns 404 (it validates via get_scoped), while /tasks, /requests, /campaigns and /content return []. Both are safe; pick one convention",
+    "workspace.jsx loadMe does not reset ctx when it swaps activeId. Harmless today, because the stale /context call fails for the wrong user, but setCtx(null) there would be more robust",
+    "Idempotency lookup is keyed on creator_id + key, not on membership. A user with two client memberships could replay a key across workspaces and get the other workspace's request back (low risk)"
+  ],
+  "updated_files": ["/app/backend/tests/test_iter2_fixes.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "TEST_it2_* tasks, requests and files under TEST_Müşteri A/B. TEST_it2_cascade_* clients are deleted by the test itself (/tmp/cleanup_it2.py removes leftovers). No DEMO data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "flaky_tests": ["test_iter2_fixes.py::TestDeleteCascade::test_cascade compares exact /overview counts. It failed once (1 of 4 runs) when another xdist worker created tasks at the same moment. This is a test-design race, not an app bug; the cascade itself was verified"],
+  "context_for_next_testing_agent": "Run: cd /app/backend/tests && python -m pytest test_phase1.py test_blacklion_api.py test_iter2_fixes.py. For UI sign-in: /root/.venv/bin/python /tmp/ticket.py admin ca_admin > /tmp/tickets.json (single-use tickets, keys from conftest NAMES; run after tokens are cached in /tmp/bl_test_tokens.json), then open /sign-in?__clerk_ticket=<t>. Sign-out works via .cl-userButtonTrigger -> .cl-userButtonPopoverActionButton__signOut. Still untested: forcing the object-storage 502 path at runtime."
+}

@@ -222,7 +222,7 @@ async def get_scoped(p, coll, rid):
     doc = await db[coll].find_one({**(await scope(p, coll)), "id": rid}, projection(p, coll))
     if not doc:
         raise nf()
-    return doc
+    return {k: v for k, v in doc.items() if k != "_id"}
 
 
 async def list_scoped(p, coll, extra=None, sort=("created_at", -1), limit=500):

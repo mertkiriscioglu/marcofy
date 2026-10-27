@@ -1,0 +1,24 @@
+# Blacklion Operations – PRD / Build Notes
+
+## Original problem statement
+1) "Use the attached Blacklion Operations PRD as the primary business requirements reference. If there is a conflict, prioritize security and tenant isolation." (Blacklion_Operations_PRD_v1.docx)
+2) Follow-up brief (verbatim summary of the user's instructions): Build a production-oriented, multi-tenant SaaS "Blacklion Operations" – AI-powered marketing operations & agency management (projects, marketing planning, social content workflows, client collaboration, urgent requests, approvals, automation, reporting). First tenant Blacklion IT Marketing Agency; architecture must support many agencies. Real full-stack, DB-persisted, secure auth + server-side authz; never trust tenant/agency/role from client payloads; tenant isolation on every query/mutation/file/notification/report; clients never see internal notes/costs/other clients. Turkish first + English via i18n. Design: premium B2B, dark sidebar, light workspace, black/white/charcoal + electric blue. Roles: Platform Super Admin, Agency Admin, Account Manager, Designer/Specialist, Client Admin, Client User, Freelancer. Navigation: Dashboard, Clients, Projects, My Tasks, Marketing Planner, Social Media Calendar, Content Approval, Urgent Request Center, Reports, Team & Workload, Notifications, Settings. Demo data: one agency, three labeled demo clients. Do not send real notifications automatically. Implement Phase 1 only (auth, tenant-aware org structure, roles, clients, projects, tasks, dashboard, navigation), test incl. tenant isolation, then stop for approval before Phase 2.
+
+User choices (intake): sign-in = Google + email/password; real emails + in-app (later overridden: no automatic sending); first admin mert@blacklionarts.com; language later changed to Turkish-first + EN.
+
+## Architecture
+- Backend FastAPI (/app/backend): core.py (Clerk principal, PERMS, scope predicates wrapped in $and, field projection, audit, notify/outbox, email, storage), routes_org.py (me/context, platform, members/invites, clients, projects, settings, audit, notifications, search, team workload), routes_work.py (tasks, comments, files), routes_requests.py (requests + SLA), routes_content.py (content, versions, approvals, campaigns), routes_reports.py (overview, reports, CSV), workers.py (outbox delivery – disabled by EMAIL_DELIVERY_ENABLED=false, SLA/approval/due reminders, weekly digest), sla.py (business-hours calc).
+- Auth: Emergent-managed Clerk; app roles live in `memberships` (user × agency × optional client); active workspace via X-Membership-Id, re-validated every request. Platform super admin via PLATFORM_ADMIN_EMAIL (tenant metadata only).
+- Mongo collections: agencies, users, memberships, clients, projects, tasks, comments, files, requests, content_items, artifact_versions, approval_cycles, approval_decisions, campaigns, plan_versions, notifications, notification_deliveries, audit_events, counters.
+- Frontend React (/app/frontend/src): lib/workspace.jsx (API client + workspace context), lib/i18n.jsx (tr/en), lib/labels.js, components/Shell.jsx, pages/*.
+- Scripts: /app/scripts/seed_demo.py (idempotent [DEMO] data), /app/scripts/clerk_test_tokens.py (test users/tokens).
+
+## Implemented (2026-10-27)
+- Phase 1 (tested): auth, invite-only memberships, 8 roles with RBAC + tenant/client/project/assignee scope, platform tenant creation, clients (SLA profile, team, soft delete cascade), projects (members, visibility, soft delete), tasks (kanban/list/calendar, subtasks, state machine, optimistic locking, limited fields per role, soft delete, My Tasks), comments internal/client, private files, dashboard, team & workload, notifications page, audit log, TR/EN toggle (nav/shell/dashboard), demo seed (3 [DEMO] clients).
+- Built early (Phase 2 modules, smoke-tested only): requests + SLA timers/pausing/auto-assign, versioned content approvals, campaigns w/ plan versions, social calendar, reports + CSV, weekly digest.
+- Tests: iteration_2 – backend 90/90, frontend 100%.
+
+## Backlog
+- P0 (Phase 2, awaiting approval): marketing planner yearly/quarterly/monthly/weekly views; approval workflow stages incl. internal review; full SLA test pass; notification preferences.
+- P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.
+- P2: integrations (Drive/Slack), SaaS onboarding/plans/billing, MFA for admins.
