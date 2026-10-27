@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 
 from core import (db, now, now_iso, new_id, nf, forbidden, can, require, principal, get_scoped, list_scoped,
-                  audit, notify, staff_for_client, active_user_ids, next_number, parse_dt)
+                  audit, notify, staff_for_client, active_user_ids, next_number, parse_dt, projection)
 from sla import merge_sla, add_business_minutes, business_minutes_between, sla_view, PAUSE_REASONS
 from routes_work import create_task_doc
 
@@ -98,7 +98,7 @@ async def create_request(body: RequestIn, p: dict = Depends(require("request:cre
                          idempotency_key: Optional[str] = Header(None)):
     if idempotency_key:
         ex = await db.requests.find_one({"agency_id": p["agency_id"], "creator_id": p["user_id"], "idempotency_key": idempotency_key},
-                                        {"_id": 0, "internal_notes": 0, "triage_note": 0})
+                                        projection(p, "requests"))
         if ex:
             return _view(ex)
     data = body.model_dump()

@@ -62,7 +62,7 @@ export function SlaBadge({ sla, kind = "resolution", testid }) {
 export const PageHeader = ({ title, subtitle, children }) => (
   <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-8 fade-up">
     <div>
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary mb-2">Blacklion Operations</p>
+      <p lang="en" className="text-xs font-medium tracking-[0.2em] text-primary mb-2">BLACKLION OPERATIONS</p>
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="page-title">{title}</h1>
       {subtitle && <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{subtitle}</p>}
     </div>

@@ -362,7 +362,10 @@ async def delete_project(pid: str, p: dict = Depends(require("project:manage")))
 @router.delete("/clients/{cid}")
 async def delete_client(cid: str, p: dict = Depends(require("client:manage"))):
     c = await get_scoped(p, "clients", cid)
-    await db.clients.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": now_iso(), "status": "suspended"}})
+    ts = now_iso()
+    await db.clients.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": ts, "status": "suspended"}})
+    for coll in ("projects", "tasks", "campaigns", "content_items"):
+        await db[coll].update_many({"agency_id": p["agency_id"], "client_id": cid, "deleted_at": None}, {"$set": {"deleted_at": ts, "deleted_by": p["user_id"]}})
     await audit(p, "client", cid, "deleted", {"name": c["name"]}, None)
     return {"ok": True}
 

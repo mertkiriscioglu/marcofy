@@ -142,7 +142,7 @@ export default function Tasks() {
   const staff = useStaff();
   const clients = useClients();
   const [view, setView] = useState("kanban");
-  const [mine, setMine] = useState(!can("task:update_all"));
+  const [mine, setMine] = useState(true);
   const [filters, setFilters] = useState({ client_id: "", assignee_id: "", priority: "", q: "" });
   const [open, setOpen] = useState(false);
   const project = params.get("project") || "";

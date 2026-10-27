@@ -186,6 +186,11 @@ async def staff_client_ids(p):
 
 
 async def scope(p, coll):
+    """Wrapped in $and so caller filters can only narrow, never replace, the scope."""
+    return {"$and": [await _scope_raw(p, coll)]}
+
+
+async def _scope_raw(p, coll):
     base = {"agency_id": p["agency_id"], "deleted_at": None}
     if p["side"] == "client":
         base["client_id"] = p["client_id"]

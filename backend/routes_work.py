@@ -91,7 +91,8 @@ async def create_task_doc(p, data: dict, request_id=None):
 
 
 async def _names(agency_id):
-    users = await db.users.find({}, {"_id": 0, "user_id": 1, "name": 1, "email": 1}).to_list(5000)
+    uids = [m["user_id"] for m in await db.memberships.find({"agency_id": agency_id, "user_id": {"$ne": None}}, {"_id": 0, "user_id": 1}).to_list(5000)]
+    users = await db.users.find({"user_id": {"$in": uids}}, {"_id": 0, "user_id": 1, "name": 1, "email": 1}).to_list(5000)
     return {u["user_id"]: u.get("name") or u.get("email") for u in users}
 
 
@@ -243,7 +244,11 @@ async def store_file(p, upload: UploadFile, entity_type, entity, visibility):
         raise HTTPException(status_code=422, detail="Dosya boş")
     path = f"{APP_NAME}/{p['agency_id']}/{new_id()}.{ext}"
     mime = upload.content_type or "application/octet-stream"
-    res = await asyncio.to_thread(put_object, path, data, mime)
+    try:
+        res = await asyncio.to_thread(put_object, path, data, mime)
+    except Exception as e:
+        __import__("logging").getLogger("blacklion").error(f"storage put failed: {e}")
+        raise HTTPException(status_code=502, detail="Dosya depolama geçici olarak yanıt vermiyor, lütfen tekrar deneyin")
     doc = {"id": new_id(), "agency_id": p["agency_id"], "client_id": entity.get("client_id"), "entity_type": entity_type,
            "entity_id": entity["id"], "visibility": visibility, "storage_path": res["path"], "filename": upload.filename,
            "mime_type": mime, "size_bytes": len(data), "checksum": hashlib.sha256(data).hexdigest(),

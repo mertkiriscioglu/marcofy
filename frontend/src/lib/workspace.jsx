@@ -57,6 +57,7 @@ export function WorkspaceProvider({ children }) {
   useEffect(() => {
     if (!activeId) { setCtx(null); return; }
     api.get("/context").then((r) => setCtx(r.data)).catch(() => {
+      if (localStorage.getItem(MID_KEY) !== activeId) return;
       localStorage.removeItem(MID_KEY);
       setActiveId(null);
     });

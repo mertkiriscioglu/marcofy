@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Show, SignIn, SignUp } from "@clerk/react";
 import { Toaster } from "./components/ui/sonner";
 import ClerkAuthProvider from "./components/auth/ClerkAuthProvider";
@@ -44,12 +45,16 @@ function Home() {
   return <Navigate to={ctx.side === "client" ? "/c/home" : "/a/overview"} replace />;
 }
 
+function SignedOutRedirect() {
+  useEffect(() => { localStorage.removeItem("bl_membership"); }, []);
+  return <Navigate to="/sign-in" replace />;
+}
+
 function Protected({ children }) {
-  const loc = useLocation();
   return (
     <>
       <Show when="signed-in"><WorkspaceProvider>{children}</WorkspaceProvider></Show>
-      <Show when="signed-out"><Navigate to="/sign-in" replace state={{ from: loc.pathname }} /></Show>
+      <Show when="signed-out"><SignedOutRedirect /></Show>
     </>
   );
 }

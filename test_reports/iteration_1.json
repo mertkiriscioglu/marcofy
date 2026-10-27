@@ -1,0 +1,49 @@
+{
+  "summary": "Phase 1 backend+frontend test. Backend: new suite /app/backend/tests/test_phase1.py ran 38 tests: 34 passed, 4 failed. All 4 failures are real security bugs that come from 2 root causes in core.py (scope merging). Tenant isolation between the two agencies holds: Agency B gets 404 or an empty list on every Blacklion client/project/task/comment/file, and the reverse is also true. Auth works: 401 without a token, 400 without X-Membership-Id, 403 with another user's membership. These also pass: mass-assignment protection, rank and last-admin checks, immediate suspension, optimistic locking (409), invalid status transitions (409), the limited-fields rule for specialist and freelancer (403), assignee validation (422), subtasks, soft deletes (project delete cascades to its tasks), hidden fields for clients, internal comments/files hidden from clients, /overview keys, and platform admin returning 403. The existing test_blacklion_api.py (30 tests): 25 passed, 5 failed (the same 2 scope bugs plus 2 Phase-2 issues). Frontend: all 13 agency nav items load. Creating a client, a project and a task all work. Drawer transitions, kanban/list/calendar views, the 'mine' toggle, subtasks, delete and the language toggle work. The session survives a refresh. clienta.admin lands on /c/home and sees only the 7 client nav items; /a/* redirects to /c/home. Freelancer sees 4 nav items and only their own tasks.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/tasks?client_id=<other client> (also project_id/assignee_id/status query params)", "issue": "DATA LEAK. list_scoped builds {**scope, **extra}, so query params replace the scope's client_id and assignee_id. clienta.admin with ?client_id=<TEST_Müşteri B> received 8 Client B tasks. The account manager gets non-team client tasks the same way. A freelancer with ?assignee_id=<specialist> sees other people's tasks. The agency_id filter is not affected, so cross-tenant data is still isolated.", "priority": "CRITICAL"},
+      {"endpoint": "get_scoped (GET /api/clients/{id}, POST /api/projects, get_entity for comments/files)", "issue": "SCOPE BYPASS. get_scoped builds {**scope, 'id': rid}, which replaces the scope's own id restriction. The clients scope (for client users and AM/specialist) and the freelancer scope ({'id':'__none__'}) both rely on that restriction. Results: clientb.admin can GET /api/clients/<Client A> (200: name, sector, SLA). The AM can GET a non-team client with all fields (internal_notes, team_user_ids, contract_note). The AM can POST /api/projects on a non-team client (200), which is a privilege escalation. A freelancer can GET /api/comments?entity_type=project&entity_id=<any project> (200).", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/requests (Idempotency-Key replay)", "issue": "Phase 2: a replayed response to a client includes assignee_id (existing test test_full_lifecycle line ~280)."},
+      {"endpoint": "POST /api/content/{id}/versions, POST /api/files", "issue": "A temporary 500 from the Emergent object storage PUT (requests.HTTPError) reaches the user as an unhandled 500. A retry worked. Fix: catch the error and return 502 with a message, or retry once."},
+      {"endpoint": "DELETE /api/clients/{id}", "issue": "Soft-deleting a client does not soft-delete its projects/tasks. They stay in the admin task and project lists, and in /overview counts."},
+      {"endpoint": "routes_work._names", "issue": "Loads every user document across all tenants (db.users.find({})) on each task list request. Slow, and it ignores the tenant. Filter by agency members."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "WorkspaceProvider (lib/workspace.jsx)", "issue": "The stored membership id (localStorage) is not cleared on sign-out or user switch. After an admin session in the same browser, clienta.admin (who has 1 membership) landed on /workspaces instead of /c/home. Cause: /context with the stale membership id fails and calls setActiveId(null), which overrides the auto-selected single membership. Clear MID_KEY on sign-out and when /me shows the stored id is invalid; do not let a failing stale /context reset a newer selection.", "selector": "/workspaces", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "EN mode", "issues": ["Role label (Ajans Yöneticisi), task status badges (Bekleyen), SLA countdown (14s 48dk kaldı) and dates (27 Eki 2026) stay Turkish after the EN toggle"]},
+      {"screen": "Eyebrow 'BLACKLION OPERATIONS'", "issues": ["Once html lang='tr' is set, CSS uppercase shows 'BLACKLİON OPERATİONS' (Turkish dotted İ). Write the brand string in uppercase in the source, or set lang='en' on that element."]},
+      {"screen": "Tasks", "issues": ["The admin nav label says 'Görevlerim' (My tasks) but the page title is 'Tüm Görevler' and it shows all tasks", "Task delete uses the native window.confirm instead of a shadcn AlertDialog", "Kanban columns overflow to the right with no visible scroll hint"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phase1.py", "/app/backend/tests/conftest.py", "/app/backend/tests/test_blacklion_api.py", "/app/test_reports/pytest/phase1.xml"],
+  "action_items": [
+    "core.list_scoped: replace {**scope, **extra} with {'$and': [scope, extra]}, or reject extras that clash with scope keys",
+    "core.get_scoped: replace {**scope, 'id': rid} with {'$and': [scope, {'id': rid}]}. This fixes client B reading client A, the AM reading or creating projects on non-team clients, and the freelancer reading project comments",
+    "Re-run pytest /app/backend/tests/test_phase1.py: the 4 failing tests should pass after these 2 fixes",
+    "Clear the membership id in localStorage on sign-out/user change, and fix the stale /context race in lib/workspace.jsx",
+    "Phase 2: strip assignee_id from the idempotent replay of POST /requests for clients; handle object-storage errors (return 502 or retry)",
+    "Translate status badges, role labels and date locale in EN mode"
+  ],
+  "critical_code_review_comments": [
+    "core.scope + get_scoped/list_scoped: dict-unpacking merges are the single root cause of all isolation failures. Use $and everywhere a caller filter is combined with a scope",
+    "routes_work._names reads the whole users collection (cross-tenant) on each task list request",
+    "delete_client does not cascade to projects/tasks/requests",
+    "store_file/put_object: no error mapping, so upstream storage errors become 500",
+    "list_projects counts tasks with 2 count_documents per project (N+1)"
+  ],
+  "updated_files": ["/app/backend/tests/conftest.py (rewritten: adds otheragency user, idempotent file-locked world setup)", "/app/backend/tests/test_phase1.py (new)", "/app/memory/test_credentials.md (added otheragency.admin row)"],
+  "success_rate": {"backend": "89% (34/38 phase1); existing suite 25/30", "frontend": "95%"},
+  "seed_data_creation": "Created TEST_Müşteri A/B, TEST_Proje A/B (Blacklion), TEST_Other Client (Agency B); invited and activated bl.am, bl.designer, bl.freelancer, clienta.admin, clienta.approver, clientb.admin; many TEST_ tasks; TEST_UI_Client_*/TEST_UI_Proj_* from UI. An early parallel run created duplicate TEST_Müşteri A/B; I renamed the duplicates '(dup)' and soft-deleted them in the DB. Demo data was not touched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend/tests && python -m pytest test_phase1.py (pytest.ini forces -n 2; conftest's world setup is file-locked). Tokens are cached in /tmp/bl_test_tokens.json for 40 min. For UI login, create a sign-in ticket with a small script that loads backend/.env via dotenv (POST https://api.clerk.com/v1/sign_in_tokens, User-Agent emergent-test), write it to a file, read it inside the browser script, then open /sign-in?__clerk_ticket=. The browser can read /tmp files. Task delete uses window.confirm, so register a dialog handler. Sign-out through the Clerk UserButton was not verified (menu label is likely localized).",
+  "rca of the issue": "Repro: clienta.admin token + membership, GET /api/tasks?client_id=<TEST_Müşteri B id> returns Client B tasks. clientb.admin GET /api/clients/<A id> returns 200. bl.am POST /api/projects {client_id:<B id>} returns 200. Cause: in Python dict merging the later key wins, so the scope keys client_id/id/assignee_id are replaced by caller values. Fix: combine with $and."
+}
