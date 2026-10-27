@@ -1,0 +1,154 @@
+{
+  "brand": {
+    "name": "Blacklion Operations",
+    "turkish_name": "Blacklion IT Marketing Agency Operasyon Portalı",
+    "archetype": "Performance Pro x Executive High-Contrast",
+    "tone": "Güçlü, şeffaf, zaman duyarlı, otoriter, dinamik",
+    "language": "tr",
+    "theme_mode": "dark_default_with_light_toggle"
+  },
+  "typography": {
+    "heading_font": "'Outfit', 'Plus Jakarta Sans', sans-serif",
+    "body_font": "'Plus Jakarta Sans', system-ui, sans-serif",
+    "mono_font": "'JetBrains Mono', monospace",
+    "google_fonts_url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-tight",
+      "h4": "text-lg font-semibold",
+      "body": "text-sm sm:text-base leading-relaxed",
+      "small_label": "text-xs font-medium uppercase tracking-wider text-muted-foreground",
+      "sla_timer": "font-mono font-bold text-sm tracking-tight"
+    }
+  },
+  "colors": {
+    "hsl_variables": {
+      "light": {
+        "--background": "220 20% 97%",
+        "--foreground": "224 71% 4%",
+        "--card": "0 0% 100%",
+        "--card-foreground": "224 71% 4%",
+        "--popover": "0 0% 100%",
+        "--popover-foreground": "224 71% 4%",
+        "--primary": "38 92% 48%",
+        "--primary-foreground": "0 0% 100%",
+        "--secondary": "220 14% 93%",
+        "--secondary-foreground": "220 40% 13%",
+        "--muted": "220 14% 93%",
+        "--muted-foreground": "220 9% 43%",
+        "--accent": "38 85% 94%",
+        "--accent-foreground": "38 92% 30%",
+        "--destructive": "0 84% 60%",
+        "--destructive-foreground": "0 0% 98%",
+        "--border": "220 13% 87%",
+        "--input": "220 13% 87%",
+        "--ring": "38 92% 48%",
+        "--radius": "0.5rem"
+      },
+      "dark": {
+        "--background": "224 71% 4%",
+        "--foreground": "210 20% 98%",
+        "--card": "224 64% 7%",
+        "--card-foreground": "210 20% 98%",
+        "--popover": "224 64% 7%",
+        "--popover-foreground": "210 20% 98%",
+        "--primary": "38 92% 50%",
+        "--primary-foreground": "224 71% 4%",
+        "--secondary": "217 33% 14%",
+        "--secondary-foreground": "210 20% 98%",
+        "--muted": "217 33% 14%",
+        "--muted-foreground": "215 20% 65%",
+        "--accent": "38 92% 16%",
+        "--accent-foreground": "38 92% 65%",
+        "--destructive": "0 72% 51%",
+        "--destructive-foreground": "210 20% 98%",
+        "--border": "217 33% 16%",
+        "--input": "217 33% 16%",
+        "--ring": "38 92% 50%"
+      }
+    },
+    "status_tokens": {
+      "urgent_sla": {
+        "bg": "bg-red-500/10 dark:bg-red-500/20",
+        "text": "text-red-600 dark:text-red-400",
+        "border": "border-red-500/30",
+        "pulse": "animate-pulse"
+      },
+      "warning_delayed": {
+        "bg": "bg-amber-500/10 dark:bg-amber-500/20",
+        "text": "text-amber-600 dark:text-amber-400",
+        "border": "border-amber-500/30"
+      },
+      "in_progress": {
+        "bg": "bg-blue-500/10 dark:bg-blue-500/20",
+        "text": "text-blue-600 dark:text-blue-400",
+        "border": "border-blue-500/30"
+      },
+      "approved_success": {
+        "bg": "bg-emerald-500/10 dark:bg-emerald-500/20",
+        "text": "text-emerald-600 dark:text-emerald-400",
+        "border": "border-emerald-500/30"
+      },
+      "internal_only_badge": {
+        "bg": "bg-purple-500/10 dark:bg-purple-500/20",
+        "text": "text-purple-600 dark:text-purple-400",
+        "border": "border-purple-500/30",
+        "label": "Yalnızca İçi (Ajans)"
+      },
+      "client_visible_badge": {
+        "bg": "bg-sky-500/10 dark:bg-sky-500/20",
+        "text": "text-sky-600 dark:text-sky-400",
+        "border": "border-sky-500/30",
+        "label": "Müşteriye Açık"
+      }
+    }
+  },
+  "layout_and_navigation": {
+    "shell": "Mobil uyumlu sol sabit panel (Sidebar) + Üst Bilgi Çubuğu (Topbar)",
+    "workspace_switcher": {
+      "location": "Sidebar en üst kısmı",
+      "options": ["Blacklion Ajans Çalışma Alanı", "Müşteri Portalı (Seçili Müşteri)"],
+      "behaviour": "Tek tıkla Ajans Yönetim Görünümü ile Müşteri Özel Portalı arasında geçiş imkanı sağlar"
+    },
+    "sidebar_items_tr": [
+      { "name": "Genel Bakış", "path": "/overview", "icon": "LayoutDashboard" },
+      { "name": "Talepler & SLA (Triage)", "path": "/requests", "icon": "Inbox", "badge": "Acil" },
+      { "name": "Müşteriler", "path": "/clients", "icon": "Building2" },
+      { "name": "Projeler", "path": "/projects", "icon": "FolderKanban" },
+      { "name": "Görevler & Kanban", "path": "/tasks", "icon": "CheckSquare" },
+      { "name": "Onay Bekleyenler", "path": "/approvals", "icon": "FileCheck" },
+      { "name": "İçerik Takvimi", "path": "/calendar", "icon": "Calendar" },
+      { "name": "Kampanyalar", "path": "/campaigns", "icon": "Megaphone" },
+      { "name": "Raporlar & Dışa Aktar", "path": "/reports", "icon": "BarChart3" },
+      { "name": "Denetim Kayıtları (Audit)", "path": "/audit-log", "icon": "ShieldCheck" },
+      { "name": "Ayarlar & Ekip", "path": "/settings", "icon": "Settings" }
+    ],
+    "client_portal_nav_tr": [
+      { "name": "Müşteri Ana Sayfa", "path": "/client/home", "icon": "Home" },
+      { "name": "Yeni Talep Oluştur", "path": "/client/new-request", "icon": "PlusCircle" },
+      { "name": "Taleplerim & Onaylar", "path": "/client/approvals", "icon": "FileCheck" },
+      { "name": "Yayın Takvimi", "path": "/client/calendar", "icon": "Calendar" }
+    ]
+  },
+  "key_component_guidelines": {
+    "kpis_overview": "Grid 4 sütun (Geciken Görevler, Acil Kuyruk, Yaklaşan Onaylar, Ekip İş Yükü %). Kartlarda visual sparkline, accent border ve canlı sayı rozeti.",
+    "request_triage_queue": "Sekmeli yapı (Tüm Talepler, Acil SLA Kuyruğu, Normal). Her talep kartında canlı geri sayım sayacı (SLA badge e.g. '01s 45dk kaldı'), öncelik seviyesi ve Müşteri logosu.",
+    "approvals_split_view": "Sol tarafta yüksek çözünürlüklü görsel/tasarım revizyon önizlemesi (zoom, versiyon v1/v2/v3 seçimi), sağ tarafta Türkçe karar paneli (Onayla, Revizyon İste, Reddet) ve zaman damgalı yorum geçmişi.",
+    "task_drawer": "Sağdan açılan detay çekmecesi. İki sekme: 'Genel Bilgiler' ve 'Ajans İçi Notlar (Internal Notes)'. Görünürlük etiketi (Müşteriye Açık / Yalnızca Ajans) açıkça vurgulanmalı.",
+    "content_calendar": "Aylık grid görünümü. Sosyal medya platform ikonları (Instagram, LinkedIn, X, YouTube), durum renk kodları ve hızlı sürükle/bırak durum değiştirme imkanı.",
+    "reports_csv_export": "Tarih aralığı, Müşteri ve Ekip bazlı filtreler. Tek tıkla Türkçe başlıklı CSV indirme butonu (data-testid='export-csv-btn').",
+    "clerk_sign_in": "Merkezi kart yapısı. Sol tarafta 'Blacklion Operations' siyah/altın marka paneli, sağda giriş formu."
+  },
+  "testing_and_accessibility": {
+    "data_testid_convention": "kebab-case yetki/rol bazlı isimlendirme. Örn: data-testid='workspace-switcher', data-testid='task-card-101', data-testid='approve-version-btn', data-testid='new-request-submit-btn'",
+    "contrast_standards": "Tüm Türkçe metinler WCAG AA uyumlu 4.5:1 kontrast oranını karşılamalıdır. Koyu modda slate-900 zemin üzerinde slate-100 metinler ve amber-500 vurguları kullanılmalıdır."
+  },
+  "instructions_to_main_agent": [
+    "Tüm arayüz metinleri kesinlikle Türkçe (tr) dilinde hazırlanmalıdır.",
+    "Tüm etkileşimli elemanlara ve kartlara `data-testid` özniteliği eklenmelidir.",
+    "Ajans Çalışma Alanı ile Müşteri Portalı ayrımı net bir şekilde üst/yan navigasyondan hissedilmelidir.",
+    "Acil SLA sayaçları ve onay mekanizmaları görsel olarak belirgin renk ve rozetlerle desteklenmelidir.",
+    "Tasarımda kartlar arasında nefes alma alanı (p-6 / gap-6) bırakılmalı ve aşırı sıkışık yapılardan kaçınılmalıdır."
+  ]
+}
