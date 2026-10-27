@@ -29,7 +29,7 @@ function MemberRow({ m, roles, onChange, self }) {
   );
 }
 
-function Team({ side }) {
+export function Team({ side }) {
   const api = useApi();
   const { ctx } = useWorkspace();
   const { data, reload } = useLoad(async () => (await api.get("/members", { params: { side } })).data, [side]);
@@ -66,7 +66,7 @@ function Digest() {
   useEffect(() => { if (data) setF({ timezone: data.timezone, digest_enabled: data.enabled, digest_weekday: data.weekday, digest_hour: data.hour }); }, [data]);
   if (!f) return null;
   const save = async () => { try { await api.put("/settings", f); toast.success("Ayarlar kaydedildi"); } catch (e) { toast.error(errMsg(e)); } };
-  const test = async () => { try { await api.post("/settings/digest/test"); toast.success("Test özeti e-posta adresinize gönderiliyor"); } catch (e) { toast.error(errMsg(e)); } };
+  const test = async () => { try { await api.post("/settings/digest/test"); toast.success("Test özeti oluşturuldu ve kuyruğa alındı"); } catch (e) { toast.error(errMsg(e)); } };
   return (
     <Panel title="Haftalık özet & saat dilimi" testid="digest-settings">
       <div className="grid sm:grid-cols-4 gap-3 items-end">
@@ -80,8 +80,8 @@ function Digest() {
         <Field label="Saat"><Input type="number" min={0} max={23} value={f.digest_hour} onChange={(e) => setF({ ...f, digest_hour: Number(e.target.value) })} data-testid="settings-digest-hour" /></Field>
         <label className="flex items-center gap-2 text-sm pb-2"><Switch checked={f.digest_enabled} onCheckedChange={(v) => setF({ ...f, digest_enabled: v })} data-testid="settings-digest-enabled" />Etkin</label>
       </div>
-      <p className="text-xs text-muted-foreground mt-3">Ajans yöneticileri, müşteri temsilcileri ve müşteri yöneticileri, yetkilerine göre filtrelenmiş özet alır; müşteri e-postalarına iç veriler girmez.</p>
-      <div className="flex gap-2 mt-4"><Button onClick={save} data-testid="settings-save-btn">Kaydet</Button><Button variant="outline" onClick={test} data-testid="settings-digest-test-btn">Bana test özeti gönder</Button></div>
+      <p className="text-xs text-muted-foreground mt-3">Ajans yöneticileri, müşteri temsilcileri ve müşteri yöneticileri, yetkilerine göre filtrelenmiş özet alır; müşteri e-postalarına iç veriler girmez. Otomatik e-posta gönderimi şu an kapalıdır (EMAIL_DELIVERY_ENABLED); e-postalar kuyruğa alınır ancak gönderilmez.</p>
+      <div className="flex gap-2 mt-4"><Button onClick={save} data-testid="settings-save-btn">Kaydet</Button><Button variant="outline" onClick={test} data-testid="settings-digest-test-btn">Test özeti oluştur (kuyruğa al)</Button></div>
     </Panel>
   );
 }
@@ -91,8 +91,8 @@ export default function SettingsPage() {
   const client = ctx.side === "client";
   return (
     <div className="space-y-6">
-      <PageHeader title={client ? "Ekibim" : "Ayarlar & Ekip"} subtitle={client ? "Müşteri ekibinizi davet edin ve rollerini yönetin." : "Ajans ekibi, roller, askıya alma ve bildirim ayarları. Askıya alma anında geçerli olur."} />
-      <Team side={client ? "client" : "agency"} />
+      <PageHeader title={client ? "Ekibim" : "Ayarlar"} subtitle={client ? "Müşteri ekibinizi davet edin ve rollerini yönetin." : "Saat dilimi ve haftalık özet ayarları. Ekip yönetimi 'Ekip & İş Yükü' sayfasındadır."} />
+      {client && <Team side="client" />}
       {can("settings:manage") && <Digest />}
     </div>
   );

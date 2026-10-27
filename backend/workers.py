@@ -8,6 +8,9 @@ from routes_requests import OPEN
 
 
 async def process_deliveries():
+    from core import EMAIL_DELIVERY_ENABLED
+    if not EMAIL_DELIVERY_ENABLED:
+        return
     ts = now()
     q = {"status": {"$in": ["pending", "retry"]}, "$or": [{"next_attempt_at": None}, {"next_attempt_at": {"$exists": False}},
                                                           {"next_attempt_at": {"$lte": ts.isoformat()}}]}

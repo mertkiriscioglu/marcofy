@@ -9,13 +9,13 @@ import { useApi, useLoad, errMsg, useWorkspace } from "../lib/workspace";
 import { TASK_STATUS, REQ_STATUS, CONTENT_STATUS, APPROVAL_STATUS, CAMPAIGN_STATUS, fmtDateTime, fmtRemaining } from "../lib/labels";
 
 const TONE = {
-  red: "bg-red-500/15 text-red-400 border-red-500/30",
-  amber: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  blue: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  green: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  purple: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-  sky: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-  slate: "bg-slate-500/15 text-slate-300 border-slate-500/30",
+  red: "bg-red-50 text-red-700 border-red-200",
+  amber: "bg-amber-50 text-amber-800 border-amber-200",
+  blue: "bg-blue-50 text-blue-700 border-blue-200",
+  green: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  purple: "bg-violet-50 text-violet-700 border-violet-200",
+  sky: "bg-sky-50 text-sky-700 border-sky-200",
+  slate: "bg-zinc-100 text-zinc-700 border-zinc-200",
 };
 const STATUS_TONE = {
   completed: "green", approved: "green", resolved: "green", closed: "slate", active: "blue", published: "green",
@@ -75,7 +75,7 @@ export const Empty = ({ children, testid = "empty-state" }) => (
 );
 
 export const Panel = ({ title, action, children, className = "", testid }) => (
-  <section className={`bg-card border rounded-xl p-5 sm:p-6 ${className}`} data-testid={testid}>
+  <section className={`bg-card border rounded-xl p-5 sm:p-6 shadow-sm ${className}`} data-testid={testid}>
     {(title || action) && (
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-base font-semibold">{title}</h3>
@@ -196,13 +196,13 @@ export function Comments({ entityType, entityId }) {
   return (
     <div className="space-y-3" data-testid="comments">
       {(data || []).map((c) => (
-        <div key={c.id} className={`rounded-md border px-3 py-2 ${c.visibility === "internal" ? "border-purple-500/30 bg-purple-500/5" : ""}`}>
+        <div key={c.id} className={`rounded-md border px-3 py-2 ${c.visibility === "internal" ? "border-violet-200 bg-violet-50" : ""}`}>
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
             <span>{c.author_name} {c.author_side === "client" && "· Müşteri"}</span>
             <span>{fmtDateTime(c.created_at)}</span>
           </div>
           <p className="text-sm whitespace-pre-wrap">{c.body}</p>
-          {c.visibility === "internal" && <p className="text-[10px] uppercase tracking-wider text-purple-400 mt-1">İç not</p>}
+          {c.visibility === "internal" && <p className="text-[10px] uppercase tracking-wider text-violet-700 mt-1">İç not</p>}
         </div>
       ))}
       {can("comment:create") && (

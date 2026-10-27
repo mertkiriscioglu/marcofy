@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, EmailStr
 
 from core import (db, now_iso, new_id, nf, forbidden, can, require, principal, current_user, scope, get_scoped,
-                  list_scoped, audit, queue_email, AGENCY_ROLES, CLIENT_ROLES, RANK, projection)
+                  list_scoped, audit, queue_email, AGENCY_ROLES, CLIENT_ROLES, RANK, projection, now,
+                  require_platform_admin, platform_admin_emails)
 from sla import merge_sla
 
 router = APIRouter(prefix="/api")
@@ -36,7 +37,56 @@ async def me(user: dict = Depends(current_user)):
             cname = c["name"]
         out.append({"id": m["id"], "agency_id": m["agency_id"], "agency_name": a["name"], "role": m["role"],
                     "side": m["side"], "client_id": m.get("client_id"), "client_name": cname})
-    return {"user": {"user_id": user["user_id"], "email": user["email"], "name": user.get("name")}, "memberships": out}
+    is_platform = bool(set(user.get("emails", [])) & platform_admin_emails())
+    return {"user": {"user_id": user["user_id"], "email": user["email"], "name": user.get("name"),
+                     "platform_role": "platform_super_admin" if is_platform else None}, "memberships": out}
+
+
+# ---------- Platform (super admin: tenant metadata only, never client content) ----------
+class AgencyIn(BaseModel):
+    name: str
+    timezone: str = "Europe/Istanbul"
+    admin_email: EmailStr
+
+
+@router.get("/platform/agencies")
+async def platform_agencies(user: dict = Depends(require_platform_admin)):
+    out = []
+    for a in await db.agencies.find({}, {"_id": 0, "id": 1, "name": 1, "timezone": 1, "status": 1, "created_at": 1}).to_list(500):
+        a["clients"] = await db.clients.count_documents({"agency_id": a["id"], "deleted_at": None})
+        a["members"] = await db.memberships.count_documents({"agency_id": a["id"], "status": "active"})
+        out.append(a)
+    return out
+
+
+@router.post("/platform/agencies")
+async def platform_create_agency(body: AgencyIn, user: dict = Depends(require_platform_admin)):
+    a = {"id": new_id(), "name": body.name.strip(), "slug": body.name.strip().lower().replace(" ", "-"), "timezone": body.timezone,
+         "status": "active", "digest": {"enabled": False, "weekday": 0, "hour": 9}, "created_at": now_iso()}
+    await db.agencies.insert_one(dict(a))
+    m = {"id": new_id(), "agency_id": a["id"], "email": body.admin_email.lower(), "user_id": None, "role": "agency_admin",
+         "side": "agency", "client_id": None, "status": "invited", "invited_by": user["user_id"], "created_at": now_iso()}
+    await db.memberships.insert_one(dict(m))
+    await db.audit_events.insert_one({"id": new_id(), "agency_id": a["id"], "actor_id": user["user_id"], "actor_name": user.get("name"),
+                                      "actor_role": "platform_super_admin", "entity_type": "agency", "entity_id": a["id"],
+                                      "action": "tenant_created", "old": None, "new": {"name": a["name"]}, "at": now_iso()})
+    return a
+
+
+# ---------- Team & workload ----------
+@router.get("/team/workload")
+async def workload(p: dict = Depends(require("member:read"))):
+    if p["side"] != "agency":
+        raise forbidden()
+    tq = await scope(p, "tasks")
+    ts = now_iso()
+    staff = await _with_names(await db.memberships.find({"agency_id": p["agency_id"], "side": "agency", "status": "active"}, {"_id": 0}).to_list(500))
+    for s in staff:
+        q = {**tq, "assignee_id": s["user_id"], "status": {"$nin": ["completed", "cancelled"]}}
+        s["open"] = await db.tasks.count_documents(q) if s["user_id"] else 0
+        s["overdue"] = await db.tasks.count_documents({**q, "due_at": {"$lt": ts, "$ne": None}}) if s["user_id"] else 0
+        s["in_review"] = await db.tasks.count_documents({**q, "status": {"$in": ["internal_review", "client_review"]}}) if s["user_id"] else 0
+    return sorted(staff, key=lambda x: -x["open"])
 
 
 @router.get("/context")
@@ -297,6 +347,24 @@ async def list_projects(client_id: Optional[str] = None, p: dict = Depends(requi
         pr["task_count"] = await db.tasks.count_documents(tq)
         pr["done_count"] = await db.tasks.count_documents({**tq, "status": "completed"})
     return out
+
+
+@router.delete("/projects/{pid}")
+async def delete_project(pid: str, p: dict = Depends(require("project:manage"))):
+    pr = await get_scoped(p, "projects", pid)
+    ts = now_iso()
+    await db.projects.update_one({"id": pid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": ts, "deleted_by": p["user_id"]}})
+    await db.tasks.update_many({"agency_id": p["agency_id"], "project_id": pid, "deleted_at": None}, {"$set": {"deleted_at": ts, "deleted_by": p["user_id"]}})
+    await audit(p, "project", pid, "deleted", {"name": pr["name"]}, None)
+    return {"ok": True}
+
+
+@router.delete("/clients/{cid}")
+async def delete_client(cid: str, p: dict = Depends(require("client:manage"))):
+    c = await get_scoped(p, "clients", cid)
+    await db.clients.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": now_iso(), "status": "suspended"}})
+    await audit(p, "client", cid, "deleted", {"name": c["name"]}, None)
+    return {"ok": True}
 
 
 @router.get("/projects/{pid}")

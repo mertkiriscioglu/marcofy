@@ -15,7 +15,21 @@ export default function TaskDrawer({ taskId, onClose, onChanged, staff }) {
   const { can, ctx } = useWorkspace();
   const { data: t, reload, setData } = useLoad(async () => (taskId ? (await api.get(`/tasks/${taskId}`)).data : null), [taskId]);
   const [f, setF] = useState(null);
+  const [sub, setSub] = useState("");
   const full = can("task:update_all");
+  const addSub = async () => {
+    try {
+      await api.post("/tasks", { project_id: t.project_id, parent_task_id: t.id, title: sub, visibility: t.visibility, priority: t.priority });
+      setSub("");
+      toast.success("Alt görev eklendi");
+      reload();
+      onChanged?.();
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  const remove = async () => {
+    if (!window.confirm("Bu görev silinsin mi? (Arşivlenir, denetim kaydı korunur)")) return;
+    try { await api.delete(`/tasks/${t.id}`); toast.success("Görev silindi"); onChanged?.(); onClose(); } catch (e) { toast.error(errMsg(e)); }
+  };
   useEffect(() => {
     if (t) setF({ title: t.title, description: t.description || "", internal_notes: t.internal_notes || "", assignee_id: t.assignee_id || "", priority: t.priority, due_at: toLocalInput(t.due_at), visibility: t.visibility, requires_approval: !!t.requires_approval });
   }, [t]);
@@ -98,11 +112,20 @@ export default function TaskDrawer({ taskId, onClose, onChanged, staff }) {
                     {t.subtasks.map((s) => <div key={s.id} className="flex justify-between text-sm py-1.5 border-b"><span>{s.title}</span><StatusBadge status={s.status} /></div>)}
                   </div>
                 )}
-                {can("task:update") && <Button onClick={saveDetails} data-testid="task-save-btn">Kaydet</Button>}
+                {can("task:create") && !t.parent_task_id && (
+                  <div className="flex gap-2">
+                    <Input placeholder="Alt görev ekle…" value={sub} onChange={(e) => setSub(e.target.value)} data-testid="subtask-input" />
+                    <Button variant="outline" disabled={!sub.trim()} onClick={addSub} data-testid="subtask-add-btn">Ekle</Button>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  {can("task:update") && <Button onClick={saveDetails} data-testid="task-save-btn">Kaydet</Button>}
+                  {can("task:delete") && <Button variant="ghost" className="text-red-600" onClick={remove} data-testid="task-delete-btn">Görevi sil</Button>}
+                </div>
               </TabsContent>
               {ctx.side === "agency" && (
                 <TabsContent value="internal" className="space-y-3 mt-4">
-                  <p className="text-xs text-purple-400">Bu notlar müşteri portalında ve API yanıtlarında asla gösterilmez.</p>
+                  <p className="text-xs text-violet-700">Bu notlar müşteri portalında ve API yanıtlarında asla gösterilmez.</p>
                   <Textarea rows={6} value={f.internal_notes} onChange={(e) => setF({ ...f, internal_notes: e.target.value })} data-testid="task-internal-notes-input" />
                   {can("task:update") && <Button onClick={saveDetails} data-testid="task-save-notes-btn">Notları kaydet</Button>}
                 </TabsContent>

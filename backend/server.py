@@ -48,7 +48,7 @@ async def ensure_indexes():
 
 
 async def bootstrap():
-    agency = await db.agencies.find_one({}, {"_id": 0})
+    agency = await db.agencies.find_one({"slug": "blacklion"}, {"_id": 0})
     if not agency:
         agency = {"id": new_id(), "name": os.environ["AGENCY_NAME"], "slug": "blacklion", "timezone": "Europe/Istanbul",
                   "status": "active", "digest": {"enabled": True, "weekday": 0, "hour": 9}, "created_at": now_iso()}

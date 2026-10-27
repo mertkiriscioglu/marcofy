@@ -103,8 +103,8 @@ async def create_task(body: TaskIn, p: dict = Depends(require("task:create"))):
 @router.get("/tasks")
 async def list_tasks(client_id: Optional[str] = None, project_id: Optional[str] = None, status: Optional[str] = None,
                      assignee_id: Optional[str] = None, priority: Optional[str] = None, q: Optional[str] = None,
-                     p: dict = Depends(require("task:read"))):
-    extra = {}
+                     mine: bool = False, p: dict = Depends(require("task:read"))):
+    extra = {"assignee_id": p["user_id"]} if mine else {}
     for k, v in (("client_id", client_id), ("project_id", project_id), ("status", status), ("assignee_id", assignee_id), ("priority", priority)):
         if v:
             extra[k] = v
@@ -177,6 +177,14 @@ async def update_task(tid: str, body: TaskPatch, p: dict = Depends(require("task
         if bad:
             raise forbidden("Bu alanları güncelleme yetkiniz yok: " + ", ".join(sorted(bad)))
     return await apply_task_update(p, t, upd)
+
+
+@router.delete("/tasks/{tid}")
+async def delete_task(tid: str, p: dict = Depends(require("task:delete"))):
+    t = await get_scoped(p, "tasks", tid)
+    await db.tasks.update_one({"id": tid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": now_iso(), "deleted_by": p["user_id"]}})
+    await audit(p, "task", tid, "deleted", {"title": t["title"]}, None)
+    return {"ok": True}
 
 
 # ---------- Comments ----------

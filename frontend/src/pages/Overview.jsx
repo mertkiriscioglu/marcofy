@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Flame, FileCheck, Users, PlusCircle } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { useApi, useLoad, useWorkspace } from "../lib/workspace";
+import { useLang } from "../lib/i18n";
 import { PageHeader, Panel, StatusBadge, SlaBadge, PriorityBadge, Empty } from "../components/common";
 import { fmtDate, fmtDateTime, CHANNELS } from "../lib/labels";
 
@@ -21,18 +22,37 @@ const Row = ({ to, children, testid }) => (
 );
 
 function AgencyOverview({ d }) {
-  const max = Math.max(1, ...(d.team_load || []).map((t) => t.open));
+  const { t } = useLang();
+  const max = Math.max(1, ...(d.team_load || []).map((x) => x.open));
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Kpi icon={AlertTriangle} label="Geciken görevler" value={d.delayed_count} tone="bg-amber-500" testid="kpi-delayed" />
-        <Kpi icon={Flame} label="Acil kuyruk" value={d.urgent_queue?.length} tone="bg-red-500" testid="kpi-urgent" />
-        <Kpi icon={FileCheck} label="Onay bekleyen" value={d.pending_approvals_count} tone="bg-sky-500" testid="kpi-approvals" />
-        <Kpi icon={Users} label="Açık görev" value={d.open_tasks} tone="bg-primary" testid="kpi-open-tasks" />
+        <Kpi icon={AlertTriangle} label={t("dash.delayed")} value={d.delayed_count} tone="bg-amber-500" testid="kpi-delayed" />
+        <Kpi icon={Flame} label={t("dash.urgent")} value={d.urgent_queue?.length} tone="bg-red-500" testid="kpi-urgent" />
+        <Kpi icon={FileCheck} label={t("dash.pending")} value={d.pending_approvals_count} tone="bg-sky-500" testid="kpi-approvals" />
+        <Kpi icon={Users} label={t("dash.open")} value={d.open_tasks} tone="bg-primary" testid="kpi-open-tasks" />
       </div>
       <div className="grid lg:grid-cols-3 gap-6">
-        <Panel title="Acil talep kuyruğu" className="lg:col-span-2" testid="urgent-queue">
-          {!d.urgent_queue?.length && <Empty>Acil talep yok.</Empty>}
+        <Panel title={t("dash.myTasks")} className="lg:col-span-2" testid="my-tasks">
+          {!d.my_tasks?.length && <Empty>{t("dash.noMyTasks")}</Empty>}
+          {d.my_tasks?.map((x) => (
+            <Row key={x.id} to={`/a/tasks?task=${x.id}`}>
+              <span className="text-sm truncate"><span className="font-mono text-xs text-primary mr-2">{x.number}</span>{x.title}</span>
+              <span className="flex gap-2 shrink-0"><StatusBadge status={x.status} /><span className="text-xs text-muted-foreground">{fmtDate(x.due_at)}</span></span>
+            </Row>
+          ))}
+        </Panel>
+        <Panel title={t("dash.campaigns")} testid="upcoming-campaigns">
+          {!d.upcoming_campaigns?.length && <Empty>{t("dash.noCampaigns")}</Empty>}
+          {d.upcoming_campaigns?.map((c) => (
+            <Row key={c.id} to="/a/campaigns">
+              <span className="text-sm truncate">{c.name}</span>
+              <span className="text-xs text-muted-foreground shrink-0">{fmtDate(c.period_start)}</span>
+            </Row>
+          ))}
+        </Panel>
+        <Panel title={t("dash.urgentQueue")} className="lg:col-span-2" testid="urgent-queue">
+          {!d.urgent_queue?.length && <Empty>{t("dash.noUrgent")}</Empty>}
           {d.urgent_queue?.map((r) => (
             <Row key={r.id} to={`/a/requests?id=${r.id}`} testid={`urgent-${r.id}`}>
               <div className="min-w-0">
@@ -43,28 +63,28 @@ function AgencyOverview({ d }) {
             </Row>
           ))}
         </Panel>
-        <Panel title="Ekip yükü" testid="team-load">
-          {!d.team_load?.length && <Empty>Atanmış açık görev yok.</Empty>}
+        <Panel title={t("dash.teamLoad")} testid="team-load">
+          {!d.team_load?.length && <Empty>{t("dash.noLoad")}</Empty>}
           <div className="space-y-3">
-            {d.team_load?.map((t) => (
-              <div key={t.user_id}>
-                <div className="flex justify-between text-sm mb-1"><span className="truncate">{t.name}</span><span className="font-mono">{t.open}</span></div>
-                <div className="h-1.5 rounded bg-secondary"><div className="h-full rounded bg-primary" style={{ width: `${(t.open / max) * 100}%` }} /></div>
+            {d.team_load?.map((m) => (
+              <div key={m.user_id}>
+                <div className="flex justify-between text-sm mb-1"><span className="truncate">{m.name}</span><span className="font-mono">{m.open}</span></div>
+                <div className="h-1.5 rounded bg-secondary"><div className="h-full rounded bg-primary" style={{ width: `${(m.open / max) * 100}%` }} /></div>
               </div>
             ))}
           </div>
         </Panel>
-        <Panel title="Geciken görevler" testid="delayed-tasks">
-          {!d.delayed_tasks?.length && <Empty>Geciken görev yok.</Empty>}
-          {d.delayed_tasks?.map((t) => (
-            <Row key={t.id} to={`/a/tasks?task=${t.id}`}>
-              <span className="text-sm truncate">{t.title}</span>
-              <span className="text-xs text-red-400 shrink-0">{fmtDate(t.due_at)}</span>
+        <Panel title={t("dash.delayed")} testid="delayed-tasks">
+          {!d.delayed_tasks?.length && <Empty>{t("dash.noDelayed")}</Empty>}
+          {d.delayed_tasks?.map((x) => (
+            <Row key={x.id} to={`/a/tasks?task=${x.id}`}>
+              <span className="text-sm truncate">{x.title}</span>
+              <span className="text-xs text-red-600 shrink-0">{fmtDate(x.due_at)}</span>
             </Row>
           ))}
         </Panel>
-        <Panel title="Yaklaşan onaylar" className="lg:col-span-2" testid="pending-approvals">
-          {!d.pending_approvals?.length && <Empty>Bekleyen onay yok.</Empty>}
+        <Panel title={t("dash.upcomingApprovals")} className="lg:col-span-2" testid="pending-approvals">
+          {!d.pending_approvals?.length && <Empty>{t("dash.noApprovals")}</Empty>}
           {d.pending_approvals?.map((a) => (
             <Row key={a.id} to={`/a/approvals/${a.id}`}>
               <span className="text-sm truncate">{a.content_title} <span className="font-mono text-xs text-muted-foreground">v{a.version_no}</span></span>
@@ -130,14 +150,15 @@ function ClientHome({ d }) {
 export default function Overview() {
   const api = useApi();
   const { ctx, active, can } = useWorkspace();
+  const { t } = useLang();
   const { data } = useLoad(async () => (await api.get("/overview")).data, [ctx?.membership_id]);
   const client = ctx?.side === "client";
   return (
     <div>
-      <PageHeader title={client ? `Hoş geldiniz${ctx?.name ? ", " + ctx.name.split(" ")[0] : ""}` : "Genel Bakış"}
-        subtitle={client ? `${active?.client_name} için planlanan işler, onaylar ve teslimler.` : "Gecikmeler, acil kuyruk, bekleyen onaylar ve ekip yükü tek ekranda."}>
+      <PageHeader title={client ? `${t("dash.welcome")}${ctx?.name ? ", " + ctx.name.split(" ")[0] : ""}` : t("dash.title")}
+        subtitle={client ? `${active?.client_name} için planlanan işler, onaylar ve teslimler.` : t("dash.subtitle")}>
         {can("request:create") && (
-          <Button asChild data-testid="overview-new-request-btn"><Link to={client ? "/c/requests/new" : "/a/requests/new"}><PlusCircle className="w-4 h-4 mr-2" />Yeni talep</Link></Button>
+          <Button asChild data-testid="overview-new-request-btn"><Link to={client ? "/c/requests/new" : "/a/requests/new"}><PlusCircle className="w-4 h-4 mr-2" />{t("common.newRequest")}</Link></Button>
         )}
       </PageHeader>
       {!data ? <p className="text-sm text-muted-foreground">Yükleniyor…</p> : client ? <ClientHome d={data} /> : <AgencyOverview d={data} />}

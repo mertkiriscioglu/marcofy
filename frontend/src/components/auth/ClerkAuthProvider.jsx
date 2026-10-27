@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
-import { trTR } from "@clerk/localizations";
+import { trTR, enUS } from "@clerk/localizations";
+import { useLang } from "../../lib/i18n";
 
 const appearance = {
   variables: {
-    colorPrimary: "#f59e0b",
-    colorPrimaryForeground: "#0b1120",
+    colorPrimary: "#0066ff",
+    colorPrimaryForeground: "#ffffff",
     fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
     borderRadius: "0.5rem",
   },
@@ -16,6 +17,7 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 export default function ClerkAuthProvider({ children }) {
   const navigate = useNavigate();
+  const { lang } = useLang();
   const [config, setConfig] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -41,7 +43,7 @@ export default function ClerkAuthProvider({ children }) {
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
       appearance={appearance}
-      localization={trTR}
+      localization={lang === "en" ? enUS : trTR}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/sign-in"

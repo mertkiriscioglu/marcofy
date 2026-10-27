@@ -20,6 +20,10 @@ import Campaigns from "./pages/Campaigns";
 import Reports from "./pages/Reports";
 import Audit from "./pages/Audit";
 import SettingsPage from "./pages/Settings";
+import TeamPage from "./pages/Team";
+import NotificationsPage from "./pages/Notifications";
+import Platform from "./pages/Platform";
+import { LangProvider } from "./lib/i18n";
 
 function Gate({ side, children }) {
   const { me, ctx, active, error } = useWorkspace();
@@ -55,6 +59,7 @@ const C = (el) => <Protected><Gate side="client">{el}</Gate></Protected>;
 
 function App() {
   return (
+    <LangProvider>
     <BrowserRouter>
       <ClerkAuthProvider>
         <Routes>
@@ -75,6 +80,10 @@ function App() {
           <Route path="/a/reports" element={A(<Reports />)} />
           <Route path="/a/audit" element={A(<Audit />)} />
           <Route path="/a/settings" element={A(<SettingsPage />)} />
+          <Route path="/a/team" element={A(<TeamPage />)} />
+          <Route path="/a/notifications" element={A(<NotificationsPage />)} />
+          <Route path="/a/platform" element={A(<Platform />)} />
+          <Route path="/c/notifications" element={C(<NotificationsPage />)} />
           <Route path="/c/home" element={C(<Overview />)} />
           <Route path="/c/requests" element={C(<Requests />)} />
           <Route path="/c/requests/new" element={C(<NewRequest />)} />
@@ -87,6 +96,7 @@ function App() {
         <Toaster richColors position="top-right" />
       </ClerkAuthProvider>
     </BrowserRouter>
+    </LangProvider>
   );
 }
 

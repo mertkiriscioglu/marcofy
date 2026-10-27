@@ -137,18 +137,19 @@ export { MonthCalendar };
 
 export default function Tasks() {
   const api = useApi();
-  const { can } = useWorkspace();
+  const { can, ctx } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const staff = useStaff();
   const clients = useClients();
   const [view, setView] = useState("kanban");
+  const [mine, setMine] = useState(!can("task:update_all"));
   const [filters, setFilters] = useState({ client_id: "", assignee_id: "", priority: "", q: "" });
   const [open, setOpen] = useState(false);
   const project = params.get("project") || "";
   const { data, reload, setData } = useLoad(async () => {
-    const p = Object.fromEntries(Object.entries({ ...filters, project_id: project }).filter(([, v]) => v));
+    const p = Object.fromEntries(Object.entries({ ...filters, project_id: project, mine: mine ? "true" : "" }).filter(([, v]) => v));
     return (await api.get("/tasks", { params: p })).data;
-  }, [JSON.stringify(filters), project]);
+  }, [JSON.stringify(filters), project, mine]);
   const tasks = data || [];
   const taskId = params.get("task");
   const openTask = (id) => setParams((p) => { p.set("task", id); return p; });
@@ -167,7 +168,8 @@ export default function Tasks() {
 
   return (
     <div>
-      <PageHeader title="Görevler" subtitle="Kanban, liste ve takvim aynı görevleri gösterir; her değişiklik tek kaynağa yazılır.">
+      <PageHeader title={mine ? "Görevlerim" : "Tüm Görevler"} subtitle="Kanban, liste ve takvim aynı görevleri gösterir; her değişiklik tek kaynağa yazılır.">
+        <Button variant={mine ? "default" : "outline"} onClick={() => setMine(!mine)} data-testid="task-mine-toggle">{mine ? "Yalnızca bana atananlar" : "Tüm görünür görevler"}</Button>
         <div className="flex border rounded-md p-0.5" data-testid="task-view-switch">
           {[["kanban", LayoutGrid, "Kanban"], ["list", List, "Liste"], ["calendar", CalendarDays, "Takvim"]].map(([k, Icon, l]) => (
             <Button key={k} size="sm" variant={view === k ? "secondary" : "ghost"} onClick={() => setView(k)} data-testid={`task-view-${k}`}><Icon className="w-4 h-4 mr-1" />{l}</Button>
@@ -216,7 +218,7 @@ export default function Tasks() {
         )} />
       )}
       <CreateTask open={open} onOpenChange={setOpen} onDone={reload} staff={staff} defaultProject={project} />
-      <TaskDrawer taskId={taskId} onClose={closeTask} onChanged={reload} staff={staff} />
+      <TaskDrawer taskId={taskId} onClose={closeTask} onChanged={reload} staff={staff} side={ctx.side} />
     </div>
   );
 }

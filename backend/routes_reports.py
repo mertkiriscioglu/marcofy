@@ -24,6 +24,8 @@ async def overview(p: dict = Depends(principal)):
                                                    {"_id": 0, "internal_notes": 0, "cost": 0, "estimate_hours": 0}).sort("due_at", 1).to_list(10)
         out["delayed_count"] = await db.tasks.count_documents({**tq, "due_at": {"$lt": ts, "$ne": None}, "status": {"$nin": DONE}})
         out["open_tasks"] = await db.tasks.count_documents({**tq, "status": {"$nin": DONE}})
+        out["my_tasks"] = await db.tasks.find({**tq, "assignee_id": p["user_id"], "status": {"$nin": DONE}},
+                                               {"_id": 0, "internal_notes": 0, "cost": 0, "estimate_hours": 0}).sort("due_at", 1).to_list(10)
         out["planned_tasks"] = await db.tasks.find({**tq, "status": {"$nin": DONE}}, {"_id": 0, "internal_notes": 0, "cost": 0, "estimate_hours": 0}).sort("due_at", 1).to_list(10)
         if p["side"] == "agency":
             rows = await db.tasks.aggregate([{"$match": {**tq, "status": {"$nin": DONE}, "assignee_id": {"$ne": None}}},
@@ -49,6 +51,10 @@ async def overview(p: dict = Depends(principal)):
         pending = await list_approvals(status="pending", p=p)
         out["pending_approvals"] = pending[:10]
         out["pending_approvals_count"] = len(pending)
+    if can(p, "campaign:read"):
+        today = ts[:10]
+        out["upcoming_campaigns"] = await list_scoped(p, "campaigns", {"period_end": {"$gte": today}, "status": {"$in": ["draft", "planned", "active"]}},
+                                                    sort=("period_start", 1), limit=6)
     if can(p, "content:read"):
         out["delivered"] = await list_scoped(p, "content_items", {"status": "approved"}, sort=("updated_at", -1), limit=8)
         out["upcoming_content"] = await list_scoped(p, "content_items", {"publish_at": {"$gte": ts}}, sort=("publish_at", 1), limit=8)

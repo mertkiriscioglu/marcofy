@@ -88,6 +88,10 @@ export default function Projects() {
                 <div className="h-1.5 rounded bg-secondary"><div className="h-full rounded bg-primary" style={{ width: `${pct}%` }} /></div>
               </div>
               <p className="text-xs text-muted-foreground mt-3">{fmtDate(p.start_date)} → {fmtDate(p.end_date)}</p>
+              {can("project:manage") && (
+                <button className="text-xs text-red-600 mt-3 hover:underline" data-testid={`project-delete-${p.id}`}
+                  onClick={async (e) => { e.preventDefault(); if (!window.confirm("Proje ve görevleri arşivlensin mi?")) return; try { await api.delete(`/projects/${p.id}`); toast.success("Proje silindi"); reload(); } catch (err) { toast.error(errMsg(err)); } }}>Projeyi sil</button>
+              )}
             </Link>
           );
         })}

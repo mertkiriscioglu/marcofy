@@ -62,7 +62,7 @@ RANK = {"agency_admin": 10, "account_manager": 8, "specialist": 5, "freelancer":
         "client_admin": 6, "client_approver": 4, "client_contributor": 3}
 
 _ALL = {"client:manage", "client:read", "member:invite_agency", "member:invite_client", "member:read",
-        "project:manage", "project:read", "task:create", "task:update", "task:update_all", "task:read",
+        "project:manage", "project:read", "task:create", "task:update", "task:update_all", "task:read", "task:delete",
         "request:create", "request:triage", "request:read", "approval:request", "approval:read",
         "content:manage", "content:read", "campaign:manage", "campaign:read", "report:read", "audit:read",
         "settings:manage", "file:upload", "comment:create", "comment:internal", "search"}
@@ -150,6 +150,19 @@ async def principal(request: Request, user: dict = Depends(current_user)) -> dic
             "client_id": m.get("client_id"), "agency_tz": agency.get("timezone", "Europe/Istanbul")}
 
 
+def platform_admin_emails():
+    return {e.strip().lower() for e in os.environ.get("PLATFORM_ADMIN_EMAIL", "").split(",") if e.strip()}
+
+
+async def require_platform_admin(user: dict = Depends(current_user)) -> dict:
+    if not set(user.get("emails", [])) & platform_admin_emails():
+        raise forbidden()
+    return user
+
+
+EMAIL_DELIVERY_ENABLED = os.environ.get("EMAIL_DELIVERY_ENABLED", "false").lower() == "true"
+
+
 def can(p, action):
     return action in PERMS.get(p["role"], set())
 
@@ -173,11 +186,11 @@ async def staff_client_ids(p):
 
 
 async def scope(p, coll):
-    base = {"agency_id": p["agency_id"]}
+    base = {"agency_id": p["agency_id"], "deleted_at": None}
     if p["side"] == "client":
         base["client_id"] = p["client_id"]
         if coll == "clients":
-            return {"agency_id": p["agency_id"], "id": p["client_id"]}
+            return {"agency_id": p["agency_id"], "id": p["client_id"], "deleted_at": None}
         if coll in ("tasks", "projects", "campaigns", "content_items"):
             base["visibility"] = "client"
         return base
@@ -195,7 +208,8 @@ async def scope(p, coll):
             base["member_ids"] = p["user_id"]
         elif coll == "tasks":
             pids = [d["id"] for d in await db.projects.find({**base, "member_ids": p["user_id"]}, {"_id": 0, "id": 1}).to_list(1000)]
-            return {"agency_id": p["agency_id"], "$or": [{"assignee_id": p["user_id"]}, {**base, "project_id": {"$in": pids}}]}
+            return {"agency_id": p["agency_id"], "deleted_at": None,
+                    "$or": [{"assignee_id": p["user_id"]}, {**base, "project_id": {"$in": pids}}]}
     return base
 
 
