@@ -85,7 +85,7 @@ class TestTenantIsolation:
         o = C["other"]
         assert o.get(f"/clients/{ids['cA']}").status_code == 404
         assert o.patch(f"/clients/{ids['cA']}", json={"name": "HACK"}).status_code == 404
-        assert o.delete(f"/clients/{ids['cA']}").status_code == 404
+        assert o.delete(f"/clients/{ids['cA']}", json={"confirm_name": "TEST_Müşteri A"}).status_code == 404
         assert o.get(f"/projects/{ids['pA']}").status_code == 404
         assert o.patch(f"/projects/{ids['pA']}", json={"name": "HACK"}).status_code == 404
         assert o.delete(f"/projects/{ids['pA']}").status_code == 404
@@ -115,7 +115,7 @@ class TestTenantIsolation:
         assert t["agency_id"] == users["admin"]["memberships"][0]["agency_id"] and t["client_id"] == ids["cA"]
         c = C["other"].post("/clients", json={"name": "TEST_ma_client_" + uid(), "agency_id": users["admin"]["memberships"][0]["agency_id"]}).json()
         assert c["agency_id"] == ag_other
-        C["other"].delete(f"/clients/{c['id']}")
+        C["other"].delete(f"/clients/{c['id']}", json={"confirm_name": c["name"]})
 
 
 # ---------- Client isolation ----------
@@ -246,7 +246,7 @@ class TestCrud:
         assert c.json()["sla"]["work_start"] == 8
         assert C["admin"].patch(f"/clients/{cid}", json={"sector": "Retail"}).json()["sector"] == "Retail"
         assert C["admin"].get(f"/clients/{cid}").json()["sector"] == "Retail"
-        assert C["admin"].delete(f"/clients/{cid}").status_code == 200
+        assert C["admin"].delete(f"/clients/{cid}", json={"confirm_name": n}).status_code == 200
         assert cid not in [x["id"] for x in C["admin"].get("/clients").json()]
         assert C["admin"].get(f"/clients/{cid}").status_code == 404
 

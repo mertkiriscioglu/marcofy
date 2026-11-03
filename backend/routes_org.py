@@ -410,7 +410,10 @@ async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(requir
     q = {"agency_id": aid, "client_id": cid}
     counts = await _owned_counts(aid, cid)
     ids = {cid}
-    for coll in ("projects", "tasks", "campaigns", "content_items", "requests", "approval_cycles", "files", "plan_imports"):
+    mids = [m["id"] for m in await db.memberships.find({**q, "side": "client"}, {"_id": 0, "id": 1}).to_list(10000)]
+    ids.update(mids)
+    for coll in ("projects", "tasks", "campaigns", "content_items", "requests", "approval_cycles", "files", "plan_imports",
+                 "comments", "artifact_versions"):
         ids.update(d["id"] for d in await db[coll].find(q, {"_id": 0, "id": 1}).to_list(100000))
     cycle_ids = [d["id"] for d in await db.approval_cycles.find(q, {"_id": 0, "id": 1}).to_list(100000)]
     paths = [f["storage_path"] for f in await db.files.find(q, {"_id": 0, "storage_path": 1}).to_list(100000) if f.get("storage_path")]
@@ -423,7 +426,9 @@ async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(requir
         rx = "|".join(re.escape(x) for x in id_list[i:i + 200])
         for coll in ("notifications", "notification_deliveries"):
             removed += (await db[coll].delete_many({"agency_id": aid, "link": {"$regex": rx}})).deleted_count
-    removed += (await db.audit_events.delete_many({"agency_id": aid, "entity_id": {"$in": id_list}})).deleted_count
+    removed += (await db.notification_deliveries.delete_many({"agency_id": aid, "dedupe_key": {"$in": [f"invite:{m}" for m in mids]}})).deleted_count
+    removed += (await db.audit_events.delete_many({"agency_id": aid, "$or": [
+        {"entity_id": {"$in": id_list}}, {"new.client_id": cid}, {"old.client_id": cid}]})).deleted_count
     users = (await db.memberships.delete_many({"agency_id": aid, "client_id": cid, "side": "client"})).deleted_count
     await db.clients.delete_one({"id": cid, "agency_id": aid})
     for path in paths:

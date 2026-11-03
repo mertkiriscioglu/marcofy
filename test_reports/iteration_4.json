@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 4 tested permanent client delete (agency_admin only) on backend and UI. Backend: the new tests/test_client_hard_delete.py passed 17/17. It builds a fresh TEST_Delete client with a project, 2 tasks, client and agency comments, a task file, a campaign (plan_version), content with an artifact version, an approval cycle and decision, an urgent request, and a second client_approver membership for clientb.admin. Checks: delete-summary counts are correct; delete-summary returns 403 for am, specialist, freelancer, ca_admin and cb_admin, and 404 for another agency; DELETE returns 403 for non-admin roles, 404 for another agency, and 422 for a wrong name, a wrong-case name or a missing body. After a successful delete, Mongo counts by client_id are 0 in all 11 collections; approval_decisions, client memberships and the client doc are gone; no notifications or deliveries remain whose link contains any of the entity ids; exactly one audit event (permanently_deleted, with the name) remains; the admin got the 'Müşteri silindi' notification and no email delivery was created. The revoked membership gets 403 'Bu çalışma alanına erişiminiz yok' on /context while the user's other membership (TEST_Müşteri B) still returns 200, /reports/operations and /clients no longer list the client, and a second delete returns 404. Regression: the 4 old calls that relied on soft delete (no body) were updated to send confirm_name. The full suite gave 126/127; the one failure is a separate, pre-existing client data leak in /overview (see backend issues). UI (Clerk ticket login): as admin, the card '...' menu opens the dialog without opening the sheet; the 8 counts show; submit stays disabled for an empty or lower-case name and is enabled only for the exact name; Cancel works and no pointer-events lock remains. Deleting from the detail sheet (typing inside the dialog works) shows the 'Müşteri silindi' toast, the card and sheet disappear, and other cards are still clickable. As account_manager: no client-menu-* and no client-detail-delete-btn. As a client user active in a workspace deleted via the API, the next in-app navigation redirects to /workspaces?revoked=1, shows the workspace-revoked banner, and lists only the remaining workspace.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/overview (client side)", "issue": "urgent_queue projection {internal_notes:0, triage_note:0} does not hide assignee_id (and other internal request fields) from client users. Regression test test_blacklion_api.py::TestIsolation::test_client_request_assignee_hidden fails once urgent requests have assignees. Fix: use projection(p, 'requests') like the /requests list does (routes_reports.py line 39-40). Not related to the delete feature.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "DELETE /api/clients/{cid}", "issue": "Orphan rows remain: the audit event membership/invited (new.client_id = deleted cid), the invite email notification_deliveries (link /sign-up), and notifications whose link has no entity id (e.g. comment.client to '/a/overview' with the task title in the body). Consider also deleting audit_events where new.client_id/old.client_id = cid, plus comment and artifact_version ids."},
+      {"endpoint": "DELETE /api/clients/{cid}", "issue": "Multi-collection delete has no transaction: a failure part-way leaves partial data with the client doc still present. This is acceptable for best-effort, but repeating the delete is the only recovery."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dialog/Sheet overlay on /a/clients", "issues": ["The dark modal backdrop shows a lighter rectangular area in the centre of the content region (about x 410-1040). It looks like an element with its own background or stacking above the overlay. This is cosmetic and was seen with both the Dialog and the Sheet."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_client_hard_delete.py", "/app/test_reports/pytest/pytest_results_iter4.xml"],
+  "action_items": [
+    "Fix the /overview urgent_queue client projection leak (assignee_id) in routes_reports.py",
+    "Optional: on client hard-delete, also purge audit events that reference the client_id inside old/new (membership invites) and invite-email deliveries"
+  ],
+  "critical_code_review_comments": [
+    "delete_client: approval_decisions are deleted by cycle ids. Comments and artifact_versions are not added to `ids`, so their audit events and notifications are not purged by id (they are mostly covered by entity/link ids).",
+    "DeleteClientDialog: the effect depends on onOpenChange; Clients passes a memoized closeDel, so it is fine, but a non-memoized prop would refetch in a loop.",
+    "Frontend role gating uses can('client:manage'). It matches the backend today only because account_manager lacks client:manage; the backend additionally enforces role == agency_admin."
+  ],
+  "updated_files": ["/app/backend/tests/test_client_hard_delete.py", "/app/backend/tests/test_phase1.py", "/app/backend/tests/test_iter2_fixes.py"],
+  "success_rate": {"backend": "126/127 (99%); delete feature 17/17 (100%)", "frontend": "100%"},
+  "seed_data_creation": "Created and then permanently deleted TEST_Delete <hex>, TEST_UIDel A <hex> and TEST_UIDel B <hex> (only my own clients). clientb.admin temporarily had an extra client_approver membership, which was removed by the delete. No DEMO or Arksoft data was touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the delete tests serially: python -m pytest tests/test_client_hard_delete.py -n 0 (order matters; it uses a module fixture). Full suite: about 5.5 min with phase2 included. UI sign-in tickets: /root/.venv/bin/python /tmp/ticket.py admin am cb_admin (reads /tmp/bl_test_tokens.json, created by conftest). Mongo DB is test_database on localhost.",
+  "rca of the issue": "overview leak: routes_reports.overview builds urgent_queue with a hard-coded projection that only removes internal_notes and triage_note, unlike list_scoped/projection(p,'requests'), which hides assignee_id for the client side."
+}

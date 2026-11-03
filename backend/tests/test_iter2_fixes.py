@@ -113,7 +113,7 @@ class TestDeleteCascade:
         mid = adm.get("/overview").json()
         assert mid["open_tasks"] == before["open_tasks"] + 1
         assert mid["delayed_count"] == before["delayed_count"] + 1
-        d = adm.delete(f"/clients/{c['id']}")
+        d = adm.delete(f"/clients/{c['id']}", json={"confirm_name": c["name"]})
         assert d.status_code == 200, d.text
         assert adm.get(f"/clients/{c['id']}").status_code == 404
         assert adm.get(f"/projects/{p['id']}").status_code == 404

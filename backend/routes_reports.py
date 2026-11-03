@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from core import db, now, now_iso, require, principal, scope, list_scoped, can
+from core import db, now, now_iso, require, principal, scope, list_scoped, can, projection
 from sla import sla_view
 from routes_requests import OPEN
 from routes_content import list_approvals
@@ -37,7 +37,7 @@ async def overview(p: dict = Depends(principal)):
     if can(p, "request:read"):
         rq = await scope(p, "requests")
         urgent = await db.requests.find({**rq, "status": {"$in": OPEN}, "$or": [{"urgency": "urgent"}, {"priority": "P1"}]},
-                                        {"_id": 0, "internal_notes": 0, "triage_note": 0}).sort("submitted_at", 1).to_list(20)
+                                        projection(p, "requests")).sort("submitted_at", 1).to_list(20)
         for r in urgent:
             r["sla_view"] = sla_view(r)
         out["urgent_queue"] = urgent

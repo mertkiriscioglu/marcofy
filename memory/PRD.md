@@ -25,6 +25,13 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - AI (Claude Sonnet 5.5 via Emergent key): brief helper (/api/ai/brief-assist, suggestions applied only by user), plan spreadsheet import (.xlsx/.csv → reviewable draft cards → confirm creates internal draft content items). 40 AI calls/user/day.
 - Tests: iteration_3 – backend 110/110 (incl. regressions), frontend 100%.
 
+## Client permanent delete (2026-11-03, user-approved)
+- Agency Admin only: GET /api/clients/{cid}/delete-summary, DELETE /api/clients/{cid} {confirm_name}. Hard-deletes all client-linked data (projects, tasks, comments, files+storage best-effort, campaigns, plan versions/imports, content, versions, approvals+decisions, requests, related notifications/deliveries, entity audit events, client memberships). Single audit event `permanently_deleted` kept with counts. In-app notification only.
+- UI: card '...' menu + detail sheet button, dialog with counts and type-name confirm. Revoked client users redirected to /workspaces?revoked=1.
+- Fixed: client overview urgent_queue now uses client-side projection (assignee_id hidden).
+- Tested: iteration_4 (17/17 delete tests, 126/127 suite; failing one fixed and re-run).
+- Later: export client data before delete; 'pasife alma' (soft archive) option.
+
 ## Backlog
 - P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.
 - P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.
