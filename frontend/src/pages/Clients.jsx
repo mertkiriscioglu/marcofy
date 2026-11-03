@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Plus, MoreHorizontal, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
+import { DeleteClientDialog } from "../components/DeleteClientDialog";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -105,9 +107,10 @@ function CreateClient({ open, onOpenChange, onDone, staff }) {
   );
 }
 
-function ClientDetail({ id, onClose, staff, onChanged }) {
+function ClientDetail({ id, onClose, staff, onChanged, onDelete }) {
   const api = useApi();
   const { can } = useWorkspace();
+  const isAdmin = can("client:manage");
   const { data: c, reload } = useLoad(async () => (await api.get(`/clients/${id}`)).data, [id]);
   const { data: members, reload: reloadMembers } = useLoad(async () => (await api.get("/members", { params: { client_id: id } })).data, [id]);
   const [inv, setInv] = useState({ email: "", role: "client_approver" });
@@ -175,6 +178,13 @@ function ClientDetail({ id, onClose, staff, onChanged }) {
           </div>
         )}
       </Panel>
+      {isAdmin && (
+        <div className="pt-2 border-t">
+          <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={() => onDelete(id)} data-testid="client-detail-delete-btn">
+            <Trash2 className="w-4 h-4 mr-2" />Müşteriyi sil
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -182,10 +192,14 @@ function ClientDetail({ id, onClose, staff, onChanged }) {
 export default function Clients() {
   const api = useApi();
   const { can } = useWorkspace();
+  const isAdmin = can("client:manage");
   const staff = useStaff();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(null);
+  const [delId, setDelId] = useState(null);
   const { data, reload } = useLoad(async () => (await api.get("/clients")).data, []);
+  const closeDel = useCallback((o) => { if (!o) setDelId(null); }, []);
+  const afterDelete = () => { setSel(null); reload(); };
   return (
     <div>
       <PageHeader title="Müşteriler" subtitle="Müşteri hesapları, sözleşme/SLA profilleri ve kullanıcılar.">
@@ -194,25 +208,40 @@ export default function Clients() {
       {data && !data.length && <Empty>Henüz müşteri yok.</Empty>}
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {(data || []).map((c) => (
-          <button key={c.id} onClick={() => setSel(c.id)} className="text-left bg-card border rounded-xl p-5 hover:border-primary transition-colors fade-up" data-testid={`client-card-${c.id}`}>
+          <div key={c.id} role="button" tabIndex={0} onClick={() => setSel(c.id)} onKeyDown={(e) => e.key === "Enter" && setSel(c.id)} className="cursor-pointer text-left bg-card border rounded-xl p-5 hover:border-primary transition-colors fade-up" data-testid={`client-card-${c.id}`}>
             <div className="flex items-start justify-between gap-2">
-              <div><h3 className="font-semibold text-lg">{c.name}</h3><p className="text-xs text-muted-foreground">{c.sector || "—"}</p></div>
-              <StatusBadge status={c.status} />
+              <div className="min-w-0"><h3 className="font-semibold text-lg truncate">{c.name}</h3><p className="text-xs text-muted-foreground">{c.sector || "—"}</p></div>
+              <div className="flex items-center gap-1">
+                <StatusBadge status={c.status} />
+                {isAdmin && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`client-menu-${c.id}`}><MoreHorizontal className="w-4 h-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenuItem className="text-red-500 focus:text-red-600" onSelect={() => setDelId(c.id)} data-testid={`client-delete-${c.id}`}>
+                        <Trash2 className="w-4 h-4 mr-2" />Müşteriyi sil
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </div>
             <div className="flex gap-6 mt-5 text-sm">
               <div><p className="font-heading text-2xl font-bold">{c.open_tasks}</p><p className="text-xs text-muted-foreground">Açık görev</p></div>
               <div><p className="font-heading text-2xl font-bold">{c.open_requests}</p><p className="text-xs text-muted-foreground">Açık talep</p></div>
             </div>
-          </button>
+          </div>
         ))}
       </div>
       <CreateClient open={open} onOpenChange={setOpen} onDone={reload} staff={staff} />
       <Sheet open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
           <SheetHeader><SheetTitle>{data?.find((c) => c.id === sel)?.name}</SheetTitle></SheetHeader>
-          {sel && <ClientDetail id={sel} staff={staff} onChanged={reload} />}
+          {sel && <ClientDetail id={sel} staff={staff} onChanged={reload} onDelete={setDelId} />}
         </SheetContent>
       </Sheet>
+      <DeleteClientDialog clientId={delId} onOpenChange={closeDel} onDeleted={afterDelete} />
     </div>
   );
 }

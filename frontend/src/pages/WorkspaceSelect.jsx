@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { Building2, Briefcase, ArrowRight } from "lucide-react";
 import { useWorkspace } from "../lib/workspace";
@@ -7,6 +7,8 @@ import { ROLE_LABELS } from "../lib/labels";
 export default function WorkspaceSelect() {
   const { me, select, error } = useWorkspace();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const revoked = params.get("revoked") === "1";
   if (error) return <div className="p-10 text-sm text-red-400" data-testid="workspace-error">{error}</div>;
   if (!me) return <div className="p-10 text-sm text-muted-foreground">Yükleniyor…</div>;
   const choose = (m) => {
@@ -20,6 +22,12 @@ export default function WorkspaceSelect() {
         <p className="text-xs uppercase tracking-[0.2em] text-primary mb-2">Blacklion Operations</p>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">Çalışma alanı seçin</h1>
         <p className="text-sm text-muted-foreground mb-8">{me.user.email} olarak giriş yaptınız.</p>
+        {revoked && (
+          <div className="border border-red-500/40 bg-red-500/5 rounded-xl p-5 mb-6" data-testid="workspace-revoked">
+            <h3 className="font-semibold mb-1">Bu çalışma alanına erişiminiz yok</h3>
+            <p className="text-sm text-muted-foreground">Açık olduğunuz çalışma alanı kaldırıldı veya erişiminiz kapatıldı.</p>
+          </div>
+        )}
         {me.memberships.length === 0 ? (
           <div className="border rounded-xl p-8 bg-card" data-testid="no-access">
             <h3 className="font-semibold mb-2">Henüz bir çalışma alanına erişiminiz yok</h3>

@@ -458,6 +458,13 @@ def put_object(path, data, content_type):
     return resp.json()
 
 
+def delete_object(path):
+    try:
+        requests.delete(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=30)
+    except Exception as e:
+        logging.getLogger("blacklion").warning(f"storage delete failed: {e}")
+
+
 def get_object(path):
     resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=60)
     resp.raise_for_status()

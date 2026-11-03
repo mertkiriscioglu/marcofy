@@ -1,3 +1,4 @@
+import asyncio
 import re
 from typing import List, Optional, Literal
 
@@ -6,7 +7,7 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from core import (db, now_iso, new_id, nf, forbidden, can, require, principal, current_user, scope, get_scoped,
                   list_scoped, audit, queue_email, AGENCY_ROLES, CLIENT_ROLES, RANK, projection, now,
-                  require_platform_admin, platform_admin_emails)
+                  require_platform_admin, platform_admin_emails, notify, delete_object)
 from sla import merge_sla
 
 router = APIRouter(prefix="/api")
@@ -372,15 +373,66 @@ async def delete_project(pid: str, p: dict = Depends(require("project:manage")))
     return {"ok": True}
 
 
+CLIENT_OWNED = ("projects", "tasks", "campaigns", "content_items", "requests", "files", "artifact_versions",
+                "approval_cycles", "plan_versions", "plan_imports", "comments")
+SUMMARY_KEYS = {"projects": "projects", "tasks": "tasks", "campaigns": "campaigns", "content_items": "content_items",
+                "approval_cycles": "approvals", "requests": "requests", "files": "files"}
+
+
+async def _client_admin_scope(cid, p):
+    if p["role"] != "agency_admin" or p["side"] != "agency":
+        raise forbidden()
+    return await get_scoped(p, "clients", cid)
+
+
+async def _owned_counts(aid, cid):
+    return {SUMMARY_KEYS[c]: await db[c].count_documents({"agency_id": aid, "client_id": cid}) for c in SUMMARY_KEYS}
+
+
+@router.get("/clients/{cid}/delete-summary")
+async def client_delete_summary(cid: str, p: dict = Depends(require("client:manage"))):
+    c = await _client_admin_scope(cid, p)
+    counts = await _owned_counts(p["agency_id"], cid)
+    counts["client_users"] = await db.memberships.count_documents({"agency_id": p["agency_id"], "client_id": cid, "side": "client"})
+    return {"id": cid, "name": c["name"], "counts": counts}
+
+
+class ClientDeleteIn(BaseModel):
+    confirm_name: str
+
+
 @router.delete("/clients/{cid}")
-async def delete_client(cid: str, p: dict = Depends(require("client:manage"))):
-    c = await get_scoped(p, "clients", cid)
-    ts = now_iso()
-    await db.clients.update_one({"id": cid, "agency_id": p["agency_id"]}, {"$set": {"deleted_at": ts, "status": "suspended"}})
-    for coll in ("projects", "tasks", "campaigns", "content_items"):
-        await db[coll].update_many({"agency_id": p["agency_id"], "client_id": cid, "deleted_at": None}, {"$set": {"deleted_at": ts, "deleted_by": p["user_id"]}})
-    await audit(p, "client", cid, "deleted", {"name": c["name"]}, None)
-    return {"ok": True}
+async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(require("client:manage"))):
+    c = await _client_admin_scope(cid, p)
+    if body.confirm_name.strip() != c["name"].strip():
+        raise HTTPException(status_code=422, detail="Müşteri adı eşleşmiyor")
+    aid = p["agency_id"]
+    q = {"agency_id": aid, "client_id": cid}
+    counts = await _owned_counts(aid, cid)
+    ids = {cid}
+    for coll in ("projects", "tasks", "campaigns", "content_items", "requests", "approval_cycles", "files", "plan_imports"):
+        ids.update(d["id"] for d in await db[coll].find(q, {"_id": 0, "id": 1}).to_list(100000))
+    cycle_ids = [d["id"] for d in await db.approval_cycles.find(q, {"_id": 0, "id": 1}).to_list(100000)]
+    paths = [f["storage_path"] for f in await db.files.find(q, {"_id": 0, "storage_path": 1}).to_list(100000) if f.get("storage_path")]
+    removed = 0
+    removed += (await db.approval_decisions.delete_many({"agency_id": aid, "approval_cycle_id": {"$in": cycle_ids}})).deleted_count
+    for coll in CLIENT_OWNED:
+        removed += (await db[coll].delete_many(q)).deleted_count
+    id_list = list(ids)
+    for i in range(0, len(id_list), 200):
+        rx = "|".join(re.escape(x) for x in id_list[i:i + 200])
+        for coll in ("notifications", "notification_deliveries"):
+            removed += (await db[coll].delete_many({"agency_id": aid, "link": {"$regex": rx}})).deleted_count
+    removed += (await db.audit_events.delete_many({"agency_id": aid, "entity_id": {"$in": id_list}})).deleted_count
+    users = (await db.memberships.delete_many({"agency_id": aid, "client_id": cid, "side": "client"})).deleted_count
+    await db.clients.delete_one({"id": cid, "agency_id": aid})
+    for path in paths:
+        await asyncio.to_thread(delete_object, path)
+    summary = {**counts, "client_users": users, "records_removed": removed + users + 1}
+    await audit(p, "client", cid, "permanently_deleted", None, {"name": c["name"], **summary})
+    await notify(aid, [p["user_id"]], "client_deleted", "Müşteri silindi",
+                 f"{c['name']} ve bağlı tüm veriler kalıcı olarak silindi.", "/a/clients", email=False)
+    return {"ok": True, "summary": summary}
 
 
 @router.get("/projects/{pid}")

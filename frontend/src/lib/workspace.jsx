@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/react";
 
 export const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const MID_KEY = "bl_membership";
+const REVOKED = "Bu çalışma alanına erişiminiz yok";
 
 const WsCtx = createContext(null);
 export const useWorkspace = () => useContext(WsCtx);
@@ -18,6 +19,14 @@ export function useApi() {
       const mid = localStorage.getItem(MID_KEY);
       if (mid) cfg.headers["X-Membership-Id"] = mid;
       return cfg;
+    });
+    inst.interceptors.response.use((r) => r, (e) => {
+      const d = e?.response?.data?.detail;
+      if (e?.response?.status === 403 && (d === REVOKED || d === "Müşteri hesabı aktif değil") && localStorage.getItem(MID_KEY)) {
+        localStorage.removeItem(MID_KEY);
+        window.location.assign("/workspaces?revoked=1");
+      }
+      return Promise.reject(e);
     });
     return inst;
   }, [getToken]);
