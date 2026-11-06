@@ -13,12 +13,13 @@ import routes_requests
 import routes_content
 import routes_reports
 import routes_ai
+import routes_export
 from workers import worker_loop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
 app = FastAPI(title="Blacklion Operations API")
-for r in (routes_org, routes_work, routes_requests, routes_content, routes_reports, routes_ai):
+for r in (routes_org, routes_work, routes_requests, routes_content, routes_reports, routes_ai, routes_export):
     app.include_router(r.router)
 app.include_router(clerk_router)
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -16,13 +16,30 @@ export function DeleteClientDialog({ clientId, onOpenChange, onDeleted }) {
   const [info, setInfo] = useState(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState(false);
   useEffect(() => {
     setInfo(null);
     setTyped("");
+    setExported(false);
     if (clientId) {
       api.get(`/clients/${clientId}/delete-summary`).then((r) => setInfo(r.data)).catch((e) => { toast.error(errMsg(e)); onOpenChange(false); });
     }
   }, [clientId, api, onOpenChange]);
+  const download = async () => {
+    setExporting(true);
+    try {
+      const r = await api.get(`/clients/${clientId}/export`, { responseType: "blob" });
+      const m = /filename\*=UTF-8''([^;]+)/.exec(r.headers["content-disposition"] || "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(r.data);
+      a.download = m ? decodeURIComponent(m[1]) : "musteri-verileri.zip";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setExported(true);
+      toast.success("Veriler indirildi");
+    } catch (e) { toast.error("Veriler indirilemedi, lütfen tekrar deneyin"); } finally { setExporting(false); }
+  };
   const remove = async () => {
     setBusy(true);
     try {
@@ -49,6 +66,12 @@ export function DeleteClientDialog({ clientId, onOpenChange, onDeleted }) {
                   <span className="font-heading font-bold" data-testid={`delete-count-${k}`}>{info.counts[k] ?? 0}</span>
                 </div>
               ))}
+            </div>
+            <div className="border rounded-lg p-3 flex items-center justify-between gap-3 bg-secondary/40" data-testid="delete-client-export-box">
+              <p className="text-xs text-muted-foreground">{exported ? "Veriler indirildi." : "Silmeden önce tüm verileri ve dosyaları tek ZIP olarak indirmeniz önerilir."}</p>
+              <Button size="sm" variant="outline" onClick={download} disabled={exporting} data-testid="delete-client-export-btn">
+                <Download className="w-4 h-4 mr-2" />{exporting ? "Hazırlanıyor…" : "Önce verileri indir"}
+              </Button>
             </div>
             <div>
               <p className="text-sm mb-2">Onaylamak için müşteri adını yazın: <span className="font-mono font-semibold">{info.name}</span></p>
