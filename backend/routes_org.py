@@ -427,7 +427,7 @@ async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(requir
         for coll in ("notifications", "notification_deliveries"):
             removed += (await db[coll].delete_many({"agency_id": aid, "link": {"$regex": rx}})).deleted_count
     removed += (await db.notification_deliveries.delete_many({"agency_id": aid, "dedupe_key": {"$in": [f"invite:{m}" for m in mids]}})).deleted_count
-    removed += (await db.audit_events.delete_many({"agency_id": aid, "$or": [
+    removed += (await db.audit_events.delete_many({"agency_id": aid, "action": {"$ne": "exported"}, "$or": [
         {"entity_id": {"$in": id_list}}, {"new.client_id": cid}, {"old.client_id": cid}]})).deleted_count
     users = (await db.memberships.delete_many({"agency_id": aid, "client_id": cid, "side": "client"})).deleted_count
     await db.clients.delete_one({"id": cid, "agency_id": aid})

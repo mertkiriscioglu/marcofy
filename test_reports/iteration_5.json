@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 5 tested the client data export before delete ('Silmeden Önce Dışa Aktarma') on backend and UI. Backend: the new tests/test_client_export.py passed 16/16. It builds a TEST_Export client with Turkish characters in the name, plus a project, a task, a comment, a task file (binary bytes), a campaign, content with a PNG version, a cycle, and an urgent request, and also an empty TEST_Export client. Checks: (1) application/zip with filename*=UTF-8'' '<Name>_<YYYY-MM-DD>.zip'. (2) veriler.xlsx has the 14 sheets in the exact order, and each sheet's row count equals the Mongo count for that client. (3) No sheet has a storage_path column. (4) The Dosyalar sheet has zip_yolu, every zip_yolu points to an existing dosyalar/<entity_type>/<id8>_<filename> entry, and the task file and PNG bytes match the uploads exactly. (5) The audit event action=exported is written with the name and file count. (6) Export returns 403 for am, specialist, freelancer, ca_admin, ca_approver and cb_admin, 404 for another agency and for an unknown id, and 401 with no token. (7) The empty client gives 1 Müşteri row, every other sheet has the 'kayıt yok' header and no rows, and there are no file entries. (8) Delete after export works and export then returns 404. Regression: test_client_hard_delete.py passed 17/17. Exporting [DEMO] Nova Kozmetik (read only) returned 200 in 0.7s with 3 svg files and the xlsx. UI (admin via Clerk ticket): client-menu -> client-delete opens the dialog with delete-client-export-box. Clicking delete-client-export-btn triggered a real browser download named 'TEST_UIExp 1bba0f_2026-11-06.zip' that contains veriler.xlsx and the task file. The 'Veriler indirildi' toast appeared and the box text changed to 'Veriler indirildi.'. Submit stays disabled until the name is typed. After reopening, the export state resets, and deleting without exporting works (toast 'Müşteri silindi', card removed).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/clients/{cid}/export", "issue": "Excel formula injection / data corruption: openpyxl writes any string starting with '=' as a formula (verified: '=HYPERLINK(...)' is saved as <f>HYPERLINK(...)</f>). User-entered text that starts with '=' (for example a client user's comment or a request title) becomes a live formula in veriler.xlsx and is not shown as the original text. Fix in _cell/_sheet: after appending, set cell.data_type = 's' for str values, or prefix strings starting with = + - @ with an apostrophe or quotePrefix."},
+      {"endpoint": "GET /api/clients/{cid}/export", "issue": "Content-Disposition has only filename*=UTF-8''. Add a plain ASCII filename=\"...\" fallback for non-browser clients."},
+      {"endpoint": "DELETE /api/clients/{cid}", "issue": "The 'exported' audit event (entity_id = cid) is purged by the hard delete, so after deletion there is no record that data was exported before deletion; only permanently_deleted remains. Consider keeping exported events, or recording 'exported_before_delete' in the permanently_deleted event."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "DeleteClientDialog", "issues": ["URL.revokeObjectURL is called synchronously right after a.click(). It works in Chromium, but some browsers (older Safari, Firefox) can cancel the download. Use setTimeout(() => URL.revokeObjectURL(href), 1000).", "The lighter rectangle in the modal backdrop reported in iteration 4 is still present (cosmetic)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_client_export.py", "/app/backend/tests/test_client_hard_delete.py", "/app/test_reports/pytest/pytest_results_iter5.xml"],
+  "action_items": [
+    "Force string cell type in routes_export._sheet to prevent formula injection (strings starting with '=')",
+    "Optional: add an ASCII filename fallback in Content-Disposition",
+    "Optional: delay URL.revokeObjectURL in DeleteClientDialog.download",
+    "Still open from iteration 4: /overview urgent_queue client projection leak (assignee_id)"
+  ],
+  "critical_code_review_comments": [
+    "routes_export: _collect loads up to 100k docs per collection into memory, and _build_zip keeps files in a SpooledTemporaryFile (it spills to disk after 50MB). This is acceptable for an MVP, but a very large client blocks one worker thread for the whole build.",
+    "The memberships sheet exports raw client membership docs (emails, user ids, roles). This is acceptable for an admin-only export, but check that no secret-ish fields (invite tokens) live on membership docs.",
+    "Filename sanitizing (_safe) maps '[DEMO] X' to '_DEMO_ X'. This is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_client_export.py"],
+  "success_rate": {"backend": "33/33 (export 16/16 + delete regression 17/17)", "frontend": "100%"},
+  "seed_data_creation": "Created and then permanently deleted TEST_Export Ğüş <hex>, TEST_Export Empty <hex> (pytest fixture teardown) and TEST_UIExp 1bba0f (UI delete). Verified 0 remaining. DEMO data was only exported (read only), never modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_client_export.py -n 0. UI tickets: /root/.venv/bin/python /tmp/ticket.py admin (urllib needs a User-Agent header or Clerk returns 403; the script reads /tmp/bl_test_tokens.json, created by conftest). /tmp/mkui.py creates a TEST_UIExp client with a file. Playwright expect_download works for the blob anchor download.",
+  "rca of the issue": "Formula injection: openpyxl's Cell setter infers data_type 'f' for any str beginning with '='. routes_export._cell passes user strings through unchanged."
+}

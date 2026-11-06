@@ -41,6 +41,10 @@ def _sheet(wb, title, rows):
         c.font = Font(bold=True)
     for r in rows:
         ws.append([_cell(r.get(k)) for k in cols])
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            if isinstance(c.value, str) and c.data_type == "f":
+                c.data_type = "s"
     ws.freeze_panes = "A2"
 
 
@@ -103,5 +107,5 @@ async def export_client(cid: str, p: dict = Depends(require("client:manage"))):
         finally:
             tmp.close()
     return StreamingResponse(stream(), media_type="application/zip",
-                             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}",
+                             headers={"Content-Disposition": f"attachment; filename=\"{fname.encode('ascii', 'ignore').decode() or 'export.zip'}\"; filename*=UTF-8''{quote(fname)}",
                                       "Cache-Control": "private, no-store"})

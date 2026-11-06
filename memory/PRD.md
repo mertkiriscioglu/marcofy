@@ -30,7 +30,12 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - UI: card '...' menu + detail sheet button, dialog with counts and type-name confirm. Revoked client users redirected to /workspaces?revoked=1.
 - Fixed: client overview urgent_queue now uses client-side projection (assignee_id hidden).
 - Tested: iteration_4 (17/17 delete tests, 126/127 suite; failing one fixed and re-run).
-- Later: export client data before delete; 'pasife alma' (soft archive) option.
+- Later: 'pasife alma' (soft archive) option.
+
+## Client export before delete (2026-11-03, user-approved)
+- GET /api/clients/{cid}/export (Agency Admin only): ZIP with veriler.xlsx (14 Turkish-named sheets, one per data type; storage paths excluded; formula-safe text) + dosyalar/<entity_type>/<id8>_<filename>. Audit `exported` kept even after the client is deleted.
+- Delete dialog: optional "Önce verileri indir" button (not mandatory).
+- Tested: iteration_5 (export 16/16 + delete 17/17); minor fixes re-run 33/33.
 
 ## Backlog
 - P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.

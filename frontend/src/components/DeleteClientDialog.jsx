@@ -35,7 +35,8 @@ export function DeleteClientDialog({ clientId, onOpenChange, onDeleted }) {
       a.href = URL.createObjectURL(r.data);
       a.download = m ? decodeURIComponent(m[1]) : "musteri-verileri.zip";
       a.click();
-      URL.revokeObjectURL(a.href);
+      const href = a.href;
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
       setExported(true);
       toast.success("Veriler indirildi");
     } catch (e) { toast.error("Veriler indirilemedi, lütfen tekrar deneyin"); } finally { setExporting(false); }
