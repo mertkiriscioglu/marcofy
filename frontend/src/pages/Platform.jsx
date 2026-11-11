@@ -32,7 +32,7 @@ export default function Platform() {
       <Panel title="Yeni ajans oluştur" testid="platform-create-agency">
         <div className="grid sm:grid-cols-4 gap-3 items-end">
           <Field label="Ajans adı"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="platform-agency-name" /></Field>
-          <Field label="Saat dilimi"><Input value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })} /></Field>
+          <Field label="Saat dilimi"><Input value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })} data-testid="platform-agency-timezone" /></Field>
           <Field label="İlk yönetici e-postası"><Input value={f.admin_email} onChange={(e) => setF({ ...f, admin_email: e.target.value })} data-testid="platform-agency-admin" /></Field>
           <Button onClick={create} disabled={!f.name || !f.admin_email} data-testid="platform-agency-create-btn">Oluştur</Button>
         </div>

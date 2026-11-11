@@ -1,0 +1,37 @@
+{
+  "summary": "Platform super-admin agency/client management tested. BLOCKER for true E2E: none of the Clerk test users in /app/memory/test_credentials.md is in PLATFORM_ADMIN_EMAIL (all 8 get platform_role=null and 403 on /api/platform/*). I did not modify .env. Positive backend flows were therefore tested in-process (method-level: route functions called directly with a fake platform user against the real Mongo DB, TEST_ agencies only). HTTP tests cover 401 (no token) and 403 for all 8 non-platform roles on all 12 platform endpoints. UI /a/platform tested with a real Clerk login (bl.admin) + Playwright interception that flags /api/me platform_role and mocks /api/platform/* (verifies UI wiring and request payloads, not the live backend). Agency-side delete/export regressions pass (33/33).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/platform/agencies (routes_org.platform_create_agency)", "issue": "No validation: invalid timezone ('Mars/Olympus') and blank/whitespace name ('   ' -> stored as '') are accepted (verified in-process). PATCH validates timezone, but POST does not. Add ZoneInfo check + name min_length after strip (same as AgencyPatch)."},
+      {"endpoint": "PATCH /api/platform/agencies/{aid}", "issue": "min_length=2 is checked before strip, so ' a' passes and is saved as 'a'."},
+      {"endpoint": "DELETE /api/platform/agencies/{aid}/admins/{mid}", "issue": "Last-admin guard counts invited + active admins, so the only ACTIVE admin can be removed while only an invited one remains (agency temporarily has no working admin). Consider counting active admins or warning."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Platform agency sheet", "issues": ["Sonner toasts (top-right) cover the Sheet close (X) button while visible", "Timezone fields (create + edit) are free-text inputs; a select/combobox of IANA zones would prevent invalid input; create-form timezone input has no data-testid", "Empty agencies table shows only headers, no empty-state message"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_platform_admin.py", "/app/test_reports/pytest/platform_results.xml", "/app/test_reports/pytest/regression_results.xml"],
+  "action_items": [
+    "Add a platform-admin test user: put a Clerk test email (e.g. platform.admin+clerk_test@example.com) into PLATFORM_ADMIN_EMAIL (comma-separated, keep the real one), record it in /app/memory/test_credentials.md and add it to scripts/clerk_test_tokens.py USERS so platform flows can be tested over HTTP/UI without mocks",
+    "Validate timezone (ZoneInfo) and non-blank name in POST /api/platform/agencies",
+    "Optional: strip before length check in AgencyPatch; reconsider last-admin rule (active vs invited)"
+  ],
+  "critical_code_review_comments": [
+    "delete_agency iterates db.list_collection_names() and delete_many({agency_id}) everywhere except users/agencies: correct and thorough; verified 0 docs remain in every collection",
+    "delete_agency removes storage objects sequentially after DB delete; failures in delete_object are not caught -> a storage error would 500 after the DB is already purged (audit event then not written). Wrap in try/except",
+    "routes_platform imports purge_client/_owned_counts from routes_org: shared hard-delete reused correctly (client data + memberships removed, agency admins untouched)",
+    "Audit for tenant_permanently_deleted is written under agency_id='__platform__' (verified) - no UI reads it currently"
+  ],
+  "updated_files": ["/app/backend/tests/test_platform_admin.py"],
+  "success_rate": {"backend": "100% (13/13 platform tests incl. in-process positive flows; 33/33 regression)", "frontend": "100% of UI flows with mocked platform APIs"},
+  "seed_data_creation": "Created Clerk dev test user plat.tmp+clerk_test@example.com (no memberships remain; used to verify 403 on /api/context after agency delete). All TEST_Plat* agencies created were deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && pytest tests/test_platform_admin.py -n 0. Positive platform tests call routes_platform functions in-process because no test user is platform admin. Once a platform test user exists, convert those to HTTP calls and re-run the UI flow without mocks (Playwright script used page.route on /api/me and /api/platform/*). Never delete real agencies (Blacklion IT Marketing Agency, [DEMO] ones, Arksoft).",
+  "rca of the issue": "Original bug (no edit/delete for agencies) resolved: PATCH/DELETE/admins/clients endpoints exist and work; UI sheet exposes edit, admins, clients and name-confirmed delete, all verified."
+}

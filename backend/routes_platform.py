@@ -37,6 +37,14 @@ def _check_name(given, real, label):
         raise HTTPException(status_code=422, detail=f"{label} adı eşleşmiyor")
 
 
+def check_tz(tz):
+    from zoneinfo import ZoneInfo
+    try:
+        ZoneInfo(tz)
+    except Exception:
+        raise HTTPException(status_code=422, detail="Geçersiz saat dilimi")
+
+
 # ---------- Agency ----------
 class AgencyPatch(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=120)
@@ -47,12 +55,10 @@ class AgencyPatch(BaseModel):
 async def update_agency(aid: str, body: AgencyPatch, user: dict = Depends(require_platform_admin)):
     await _agency(aid)
     upd = {k: v.strip() for k, v in body.model_dump(exclude_unset=True).items() if v and v.strip()}
+    if "name" in upd and len(upd["name"]) < 2:
+        raise HTTPException(status_code=422, detail="Ajans adı en az 2 karakter olmalı")
     if "timezone" in upd:
-        from zoneinfo import ZoneInfo
-        try:
-            ZoneInfo(upd["timezone"])
-        except Exception:
-            raise HTTPException(status_code=422, detail="Geçersiz saat dilimi")
+        check_tz(upd["timezone"])
     if upd:
         await db.agencies.update_one({"id": aid}, {"$set": upd})
         await _audit(user, aid, "agency", aid, "tenant_updated", upd)
@@ -135,6 +141,8 @@ async def remove_admin(aid: str, mid: str, user: dict = Depends(require_platform
     m = await db.memberships.find_one({**q, "id": mid}, {"_id": 0})
     if not m:
         raise nf()
+    if m["status"] == "active" and await db.memberships.count_documents({**q, "status": "active"}) <= 1:
+        raise HTTPException(status_code=422, detail="Aktif tek yönetici kaldırılamaz; önce başka bir yöneticinin daveti kabul etmesi gerekir")
     if await db.memberships.count_documents(q) <= 1:
         raise HTTPException(status_code=422, detail="Ajansın en az bir yöneticisi olmalı")
     await db.memberships.delete_one({"id": mid, "agency_id": aid})

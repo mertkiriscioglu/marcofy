@@ -62,6 +62,11 @@ async def platform_agencies(user: dict = Depends(require_platform_admin)):
 
 @router.post("/platform/agencies")
 async def platform_create_agency(body: AgencyIn, user: dict = Depends(require_platform_admin)):
+    from routes_platform import check_tz
+    if len(body.name.strip()) < 2:
+        raise HTTPException(status_code=422, detail="Ajans adı en az 2 karakter olmalı")
+    check_tz(body.timezone.strip())
+    body.timezone = body.timezone.strip()
     a = {"id": new_id(), "name": body.name.strip(), "slug": body.name.strip().lower().replace(" ", "-"), "timezone": body.timezone,
          "status": "active", "digest": {"enabled": False, "weekday": 0, "hour": 9}, "created_at": now_iso()}
     await db.agencies.insert_one(dict(a))

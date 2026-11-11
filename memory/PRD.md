@@ -37,6 +37,11 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - Delete dialog: optional "Önce verileri indir" button (not mandatory).
 - Tested: iteration_5 (export 16/16 + delete 17/17); minor fixes re-run 33/33.
 
+## Platform agency management (2026-11-06, user-approved)
+- routes_platform.py (platform super admin only): PATCH agency name/timezone (validated); DELETE agency permanently with all agency_id data + storage (type-name confirm, audit `tenant_permanently_deleted` under agency_id `__platform__`); agency admins list/invite/remove (cannot remove the last admin or the only active one); client workspaces list/create (+optional client_admin invite)/hard delete via shared purge_client.
+- UI: Platform page row -> sheet (AgencyManage.jsx) with edit, admins, clients, delete; NameConfirmDialog.jsx reusable.
+- Tested: iteration_6 (platform 13/13, regression 33/33). Positive platform flows were tested in-process because no test user is a platform admin; validation fixes re-run 48/48.
+
 ## Backlog
 - P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.
 - P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.
