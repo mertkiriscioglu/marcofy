@@ -406,7 +406,14 @@ async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(requir
     c = await _client_admin_scope(cid, p)
     if body.confirm_name.strip() != c["name"].strip():
         raise HTTPException(status_code=422, detail="Müşteri adı eşleşmiyor")
-    aid = p["agency_id"]
+    summary = await purge_client(p, c)
+    await notify(p["agency_id"], [p["user_id"]], "client_deleted", "Müşteri silindi",
+                 f"{c['name']} ve bağlı tüm veriler kalıcı olarak silindi.", "/a/clients", email=False)
+    return {"ok": True, "summary": summary}
+
+
+async def purge_client(p, c):
+    aid, cid = p["agency_id"], c["id"]
     q = {"agency_id": aid, "client_id": cid}
     counts = await _owned_counts(aid, cid)
     ids = {cid}
@@ -435,9 +442,7 @@ async def delete_client(cid: str, body: ClientDeleteIn, p: dict = Depends(requir
         await asyncio.to_thread(delete_object, path)
     summary = {**counts, "client_users": users, "records_removed": removed + users + 1}
     await audit(p, "client", cid, "permanently_deleted", None, {"name": c["name"], **summary})
-    await notify(aid, [p["user_id"]], "client_deleted", "Müşteri silindi",
-                 f"{c['name']} ve bağlı tüm veriler kalıcı olarak silindi.", "/a/clients", email=False)
-    return {"ok": True, "summary": summary}
+    return summary
 
 
 @router.get("/projects/{pid}")
