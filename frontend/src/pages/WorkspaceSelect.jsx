@@ -19,7 +19,7 @@ export default function WorkspaceSelect() {
     <div className="min-h-screen grain flex flex-col items-center justify-center p-6">
       <div className="absolute top-4 right-4"><UserButton /></div>
       <div className="w-full max-w-xl fade-up">
-        <p className="text-xs uppercase tracking-[0.2em] text-primary mb-2">Blacklion Operations</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-primary mb-2">Marcofy</p>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">Çalışma alanı seçin</h1>
         <p className="text-sm text-muted-foreground mb-8">{me.user.email} olarak giriş yaptınız.</p>
         {revoked && (

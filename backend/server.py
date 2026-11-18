@@ -19,7 +19,7 @@ from workers import worker_loop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
-app = FastAPI(title="Blacklion Operations API")
+app = FastAPI(title="Marcofy API")
 for r in (routes_org, routes_work, routes_requests, routes_content, routes_reports, routes_ai, routes_export, routes_platform):
     app.include_router(r.router)
 app.include_router(clerk_router)

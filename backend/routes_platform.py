@@ -121,8 +121,8 @@ async def _invite(user, aid, email, role, side, client_id=None):
          "status": "invited", "invited_by": user["user_id"], "created_at": now_iso()}
     await db.memberships.insert_one(dict(m))
     await _audit(user, aid, "membership", m["id"], "invited", {"role": role, "client_id": client_id})
-    await queue_email(aid, email, "Blacklion Operations çalışma alanına davet edildiniz",
-                      ["Blacklion Operations platformuna davet edildiniz.",
+    await queue_email(aid, email, "Marcofy çalışma alanına davet edildiniz",
+                      ["Marcofy platformuna davet edildiniz.",
                        "Bu e-posta adresiyle kayıt olarak ya da Google ile giriş yaparak daveti kabul edebilirsiniz."],
                       "/sign-up", f"invite:{m['id']}")
     return m

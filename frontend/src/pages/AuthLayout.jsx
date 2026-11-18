@@ -3,16 +3,10 @@ export default function AuthLayout({ children }) {
     <div className="min-h-screen grid lg:grid-cols-2 grain">
       <div className="hidden lg:flex flex-col justify-between p-12 border-r bg-[#0b0b0d] text-white relative overflow-hidden">
         <div className="absolute -right-32 -top-32 w-[28rem] h-[28rem] rounded-full bg-primary/10 blur-3xl" />
-        <div className="flex items-center gap-3 relative">
-          <div className="w-10 h-10 rounded-md bg-primary text-primary-foreground grid place-items-center font-heading font-extrabold text-lg">B</div>
-          <div>
-            <p className="font-heading font-bold text-lg leading-tight">Blacklion</p>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Operations</p>
-          </div>
-        </div>
+        <img src="/brand/marcofy-logo.webp" alt="Marcofy" className="h-12 w-auto relative self-start" data-testid="auth-brand-logo" />
         <div className="relative space-y-6 max-w-lg">
           <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.05]">
-            Kampanyalar, talepler ve onaylar <span className="text-primary">tek bir doğruluk kaynağında.</span>
+            Yapay Zekâ Destekli Yeni Nesil <span className="text-primary">Pazarlama Operasyon ve Yönetim Platformu</span>
           </h1>
           <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı. Acil talepler SLA sayaçlarıyla, onaylar versiyon geçmişiyle.</p>
           <div className="grid grid-cols-3 gap-3 text-sm">
@@ -28,7 +22,10 @@ export default function AuthLayout({ children }) {
       </div>
       <div className="flex flex-col items-center justify-center p-6 gap-6">
         <div className="lg:hidden text-center">
-          <p className="font-heading font-bold text-2xl">Blacklion Operations</p>
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <img src="/brand/marcofy-mark-small.png" alt="" className="h-9 w-auto" />
+            <p className="font-heading font-bold text-2xl">Marcofy</p>
+          </div>
           <p className="text-xs text-muted-foreground">Yalnızca davet edilen kullanıcılar erişebilir.</p>
         </div>
         {children}

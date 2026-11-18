@@ -42,6 +42,10 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - UI: Platform page row -> sheet (AgencyManage.jsx) with edit, admins, clients, delete; NameConfirmDialog.jsx reusable.
 - Tested: iteration_6 (platform 13/13, regression 33/33). Positive platform flows were tested in-process because no test user is a platform admin; validation fixes re-run 48/48.
 
+## Rebrand to Marcofy (2026-11-18)
+- Product renamed "Marcofy" (tenant name "Blacklion IT Marketing Agency" unchanged). Logo at frontend/public/brand/ (marcofy-logo.webp white text for dark bg; marcofy-mark*.png icon); favicon.png; title; sidebar + sign-in panel use logo; Clerk sign-in/up titles overridden via localization; invite email texts renamed.
+- Sign-in headline: "Yapay Zekâ Destekli Yeni Nesil Pazarlama Operasyon ve Yönetim Platformu".
+
 ## Backlog
 - P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.
 - P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.

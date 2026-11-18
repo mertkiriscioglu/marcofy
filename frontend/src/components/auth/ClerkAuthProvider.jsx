@@ -4,6 +4,14 @@ import { ClerkProvider } from "@clerk/react";
 import { trTR, enUS } from "@clerk/localizations";
 import { useLang } from "../../lib/i18n";
 
+const brand = (base, signIn, signUp) => ({
+  ...base,
+  signIn: { ...base.signIn, start: { ...base.signIn?.start, title: signIn, titleCombined: signIn } },
+  signUp: { ...base.signUp, start: { ...base.signUp?.start, title: signUp, titleCombined: signUp } },
+});
+const TR = brand(trTR, "Marcofy'a giriş yapın", "Marcofy hesabı oluşturun");
+const EN = brand(enUS, "Sign in to Marcofy", "Create your Marcofy account");
+
 const appearance = {
   variables: {
     colorPrimary: "#0066ff",
@@ -43,7 +51,7 @@ export default function ClerkAuthProvider({ children }) {
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
       appearance={appearance}
-      localization={lang === "en" ? enUS : trTR}
+      localization={lang === "en" ? EN : TR}
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       signInUrl="/sign-in"

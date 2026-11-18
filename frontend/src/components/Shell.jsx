@@ -47,13 +47,7 @@ function Nav({ onNavigate }) {
   return (
     <div className="flex flex-col h-full bg-[#0b0b0d] text-zinc-300">
       <div className="px-5 pt-6 pb-5 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-md bg-white text-black grid place-items-center font-heading font-extrabold">B</div>
-          <div>
-            <p className="font-heading font-bold leading-tight text-white">Blacklion</p>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">Operations</p>
-          </div>
-        </div>
+        <img src="/brand/marcofy-logo.webp" alt="Marcofy" className="h-9 w-auto" data-testid="sidebar-brand-logo" />
         <div className="mt-5 rounded-lg border border-white/10 bg-white/5 p-3" data-testid="workspace-switcher">
           <p className="text-[10px] uppercase tracking-wider text-zinc-500">{t(ctx?.side === "client" ? "ws.client" : "ws.agency")}</p>
           <p className="text-sm font-semibold truncate text-white">{active?.client_name || active?.agency_name}</p>
