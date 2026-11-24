@@ -9,14 +9,8 @@ export default function AuthLayout({ children }) {
             Yapay Zekâ Destekli Yeni Nesil <span className="text-primary">Pazarlama Operasyon ve Yönetim Platformu</span>
           </h1>
           <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı.</p>
-          <div className="grid grid-cols-3 gap-3 text-sm">
-            {[["SLA", "Mesai saatine göre sayaç"], ["v1 → v2", "Versiyonlu onay"], ["0", "Müşteriler arası veri sızıntısı"]].map(([a, b]) => (
-              <div key={a} className="border border-white/10 rounded-lg p-3 bg-white/5">
-                <p className="font-mono font-bold text-primary">{a}</p>
-                <p className="text-xs text-zinc-400 mt-1">{b}</p>
-              </div>
-            ))}
-          </div>
+          <p className="font-heading font-bold text-xl text-primary" data-testid="auth-slogan">Daha az karmaşa. Daha fazla kontrol.</p>
+          <p className="text-sm text-zinc-400 max-w-md" data-testid="auth-slogan-text">Müşterilerinizi, projelerinizi, kampanyalarınızı, görevlerinizi ve ekiplerinizi tek merkezden yönetin. Marcofy ile tüm süreçlerinizi kolayca planlayın, takip edin ve operasyonlarınızda tam görünürlük sağlayın.</p>
         </div>
         <div className="relative space-y-1">
           <p className="text-xs text-zinc-500">Yalnızca davet edilen kullanıcılar çalışma alanlarına erişebilir.</p>
