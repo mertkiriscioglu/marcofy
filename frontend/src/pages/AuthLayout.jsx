@@ -1,16 +1,37 @@
+import { LayoutGrid, Sparkles, Handshake } from "lucide-react";
+
+const HIGHLIGHTS = [
+  { icon: LayoutGrid, title: "Daha az karmaşa. Daha fazla kontrol.",
+    text: "Müşterilerinizi, projelerinizi, kampanyalarınızı, görevlerinizi ve ekiplerinizi tek merkezden yönetin. Marcofy ile tüm süreçlerinizi kolayca planlayın, takip edin ve operasyonlarınızda tam görünürlük sağlayın." },
+  { icon: Sparkles, title: "Rutin işleri azaltın. Yaratıcılığa odaklanın.",
+    text: "Yapay zekâ destekli planlama, içerik üretimi ve iş akışı otomasyonlarıyla zaman kazanın. Tekrarlayan süreçleri kolaylaştırın, ekiplerinizin verimliliğini artırın ve daha kısa sürede daha fazla değer üretin." },
+  { icon: Handshake, title: "Müşterilerinizle Daha Güçlü İş Birliği Kurun",
+    text: "Müşterilerinizi iş süreçlerine dahil edin; brief, revize, onay ve raporlamayı tek noktada yönetin. İletişimi güçlendirin, teslim süreçlerini hızlandırın ve müşteri memnuniyetini artırın." },
+];
+
+
 export default function AuthLayout({ children }) {
   return (
     <div className="min-h-screen grid lg:grid-cols-2 grain">
-      <div className="hidden lg:flex flex-col justify-between p-12 border-r bg-gradient-to-b from-[#0a1a4a] via-[#070d24] to-black text-white relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between gap-8 p-12 border-r bg-gradient-to-b from-[#0a1a4a] via-[#070d24] to-black text-white relative overflow-hidden">
         <div className="absolute -right-32 -top-32 w-[28rem] h-[28rem] rounded-full bg-[#1e3a8a]/30 blur-3xl" />
         <img src="/brand/marcofy-logo.webp" alt="Marcofy" className="h-12 w-auto relative self-start" data-testid="auth-brand-logo" />
-        <div className="relative space-y-6 max-w-lg">
-          <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.05]">
+        <div className="relative space-y-6 max-w-xl">
+          <h1 className="text-4xl 2xl:text-5xl font-extrabold tracking-tight leading-[1.05]">
             Yapay Zekâ Destekli Yeni Nesil <span className="text-primary">Pazarlama Operasyon ve Yönetim Platformu</span>
           </h1>
           <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı.</p>
-          <p className="font-heading font-bold text-xl text-primary" data-testid="auth-slogan">Daha az karmaşa. Daha fazla kontrol.</p>
-          <p className="text-sm text-zinc-400 max-w-md" data-testid="auth-slogan-text">Müşterilerinizi, projelerinizi, kampanyalarınızı, görevlerinizi ve ekiplerinizi tek merkezden yönetin. Marcofy ile tüm süreçlerinizi kolayca planlayın, takip edin ve operasyonlarınızda tam görünürlük sağlayın.</p>
+          <div className="space-y-4" data-testid="auth-highlights">
+            {HIGHLIGHTS.map(({ icon: Icon, title, text }, i) => (
+              <div key={title} className="flex gap-4 border-l-2 border-primary/60 pl-4" data-testid={`auth-highlight-${i}`}>
+                <Icon className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-heading font-bold text-base text-white">{title}</p>
+                  <p className="text-sm text-zinc-400 mt-1">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="relative space-y-1">
           <p className="text-xs text-zinc-500">Yalnızca davet edilen kullanıcılar çalışma alanlarına erişebilir.</p>
