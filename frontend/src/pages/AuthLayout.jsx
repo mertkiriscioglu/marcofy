@@ -8,7 +8,7 @@ export default function AuthLayout({ children }) {
           <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.05]">
             Yapay Zekâ Destekli Yeni Nesil <span className="text-primary">Pazarlama Operasyon ve Yönetim Platformu</span>
           </h1>
-          <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı. Acil talepler SLA sayaçlarıyla, onaylar versiyon geçmişiyle.</p>
+          <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı.</p>
           <div className="grid grid-cols-3 gap-3 text-sm">
             {[["SLA", "Mesai saatine göre sayaç"], ["v1 → v2", "Versiyonlu onay"], ["0", "Müşteriler arası veri sızıntısı"]].map(([a, b]) => (
               <div key={a} className="border border-white/10 rounded-lg p-3 bg-white/5">
