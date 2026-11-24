@@ -78,7 +78,7 @@ export default function Customers() {
   const [qInput, setQInput] = useState(s.q);
   useEffect(() => { const h = setTimeout(() => qInput !== s.q && set({ q: qInput }), 350); return () => clearTimeout(h); }, [qInput]); // eslint-disable-line
   const params = useMemo(() => ({ q: s.q, segment: s.segment === "all" ? "" : s.segment, ...s.filters, sort: s.sort, order: s.order, page: s.page, page_size: 25 }), [s]);
-  const { data } = useLoad(async () => (s.segment === "drafts" ? null : (await api.get("/customers", { params })).data), [JSON.stringify(params)]);
+  const { data } = useLoad(async () => (await api.get("/customers", { params })).data, [JSON.stringify(params)]);
   const { data: views, reload: reloadViews } = useLoad(async () => (await api.get("/customer-views")).data, []);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const saveView = async () => {

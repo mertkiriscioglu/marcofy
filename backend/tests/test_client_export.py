@@ -13,10 +13,10 @@ from pymongo import MongoClient
 mdb = MongoClient("mongodb://localhost:27017")["test_database"]
 SHEETS = ["Müşteri", "Projeler", "Görevler", "Yorumlar", "Kampanyalar", "Plan versiyonları", "Plan içe aktarmaları",
           "İçerikler", "İçerik versiyonları", "Onay talepleri", "Onay kararları", "Acil talepler", "Dosyalar",
-          "Müşteri kullanıcıları"]
+          "Müşteri kullanıcıları", "Yetkili kişiler", "Fatura bilgileri"]
 SHEET_COLL = dict(zip(SHEETS, ["clients", "projects", "tasks", "comments", "campaigns", "plan_versions", "plan_imports",
                                "content_items", "artifact_versions", "approval_cycles", "approval_decisions", "requests",
-                               "files", "memberships"]))
+                               "files", "memberships", "customer_contacts", "customer_billing_entities"]))
 TASK_BYTES = b"TEST export bytes \x00\x01\x02 " + uuid.uuid4().bytes
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + uuid.uuid4().bytes * 4
 

@@ -34,7 +34,7 @@ export function useApi() {
 
 export function errMsg(e) {
   const d = e?.response?.data?.detail;
-  if (Array.isArray(d)) return d.map((x) => x.msg).join(", ");
+  if (Array.isArray(d)) return d.map((x) => String(x.msg || "").replace(/^Value error, /, "")).join(", ");
   return d || "Bir hata oluştu";
 }
 

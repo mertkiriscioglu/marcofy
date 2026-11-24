@@ -7,6 +7,7 @@ import { useApi, useLoad, useWorkspace, errMsg } from "../lib/workspace";
 import { useLang } from "../lib/i18n";
 import { fmtDateTime } from "../lib/labels";
 import { useCustomerSettings, contactSpec, AuthImage, Initials } from "../components/customers/shared";
+import { tr } from "./CustomerProfile";
 
 export default function ContactProfile() {
   const { id, ctid } = useParams();
@@ -66,7 +67,7 @@ export default function ContactProfile() {
           </Panel>
           <Panel title={t("ct.timeline")} testid="contact-timeline">
             {!data.activity.length && <p className="text-sm text-muted-foreground">{t("prof.noActivity")}</p>}
-            <ol className="space-y-2">{data.activity.map((a, i) => <li key={i} className="text-sm"><b>{a.actor_name}</b> · {a.action}<p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></li>)}</ol>
+            <ol className="space-y-2">{data.activity.map((a, i) => <li key={i} className="text-sm"><b>{a.actor_name}</b> · {tr(t, `act.${a.action}`, a.action)}<p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></li>)}</ol>
           </Panel>
           <p className="text-xs text-muted-foreground">{t("ct.later")}</p>
         </div>

@@ -14,6 +14,7 @@ import { fmtDate, fmtDateTime } from "../lib/labels";
 import { useCustomerSettings, SpecForm, companySpec, contactSpec, billingSpec, EMPTY_CONTACT, EMPTY_BILLING, CustStatus, Prio, AuthImage, Initials, clean } from "../components/customers/shared";
 
 const NAV = [["prof.groupProfile", ["overview", "company", "contacts", "billing"]], ["prof.groupWork", ["workspace", "activity"]]];
+export const tr = (t, k, fb) => { const v = t(k); return v === k ? fb : v; };
 
 function FormDialog({ open, title, spec, prefix, initial, onClose, onSave, testid }) {
   const [v, setV] = useState(initial);
@@ -101,7 +102,7 @@ function Activity({ items }) {
       {items.map((a, i) => (
         <li key={i} className="flex gap-3 text-sm">
           <span className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-          <div><p><b>{a.actor_name || "—"}</b> · {a.entity_type} · {a.action}</p><p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></div>
+          <div><p><b>{a.actor_name || "—"}</b> · {tr(t, `ent.${a.entity_type}`, a.entity_type)} · {tr(t, `act.${a.action}`, a.action)}</p><p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></div>
         </li>
       ))}
     </ol>
@@ -177,7 +178,7 @@ function Billing({ d, settings, admin, reload }) {
         {d.billing.map((b) => (
           <div key={b.id} className="border rounded-xl p-4 text-sm space-y-1" data-testid={`billing-card-${b.id}`}>
             <div className="flex items-start justify-between gap-2">
-              <p className="font-semibold">{b.company_name} {b.is_default && <Tone tone="blue">{t("prof.default")}</Tone>}</p>
+              <div className="font-semibold flex items-center gap-2">{b.company_name} {b.is_default && <Tone tone="blue">{t("prof.default")}</Tone>}</div>
               {admin && <div className="flex">
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEdit(b)} data-testid={`billing-edit-${b.id}`}><Pencil className="w-4 h-4" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500" onClick={() => crud("delete", b.id)} data-testid={`billing-delete-${b.id}`}><Trash2 className="w-4 h-4" /></Button>
@@ -259,7 +260,7 @@ export default function CustomerProfile() {
           {NAV.map(([g, items]) => (
             <div key={g} className="flex lg:flex-col gap-1">
               <p className="hidden lg:block text-[11px] uppercase tracking-wider text-muted-foreground px-3 mb-1">{t(g)}</p>
-              {items.map((k) => (
+              {items.filter((k) => k !== "billing" || d.billing_visible).map((k) => (
                 <button key={k} onClick={() => setTab(k)} data-testid={`customer-tab-${k}`}
                   className={`text-left text-sm px-3 py-2 rounded-md whitespace-nowrap transition-colors ${tab === k ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:bg-secondary"}`}>{t(`prof.${k}`)}</button>
               ))}

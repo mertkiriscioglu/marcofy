@@ -46,6 +46,17 @@ User choices (intake): sign-in = Google + email/password; real emails + in-app (
 - Product renamed "Marcofy" (tenant name "Blacklion IT Marketing Agency" unchanged). Logo at frontend/public/brand/ (marcofy-logo.webp white text for dark bg; marcofy-mark*.png icon); favicon.png; title; sidebar + sign-in panel use logo; Clerk sign-in/up titles overridden via localization; invite email texts renamed.
 - Sign-in headline: "Yapay Zekâ Destekli Yeni Nesil Pazarlama Operasyon ve Yönetim Platformu".
 
+## Customer 360 module (user brief 2026-11-24, 7 phases, approval after each phase)
+User choices: customer code = agency prefix + sequence (BLA-0001); finance/profitability visible to Agency Admin only; quick registration requires name, status, industry.
+### Phase 1 – Customer Foundation (DONE 2026-11-24)
+- Backend routes_customers.py: /api/customers list (search incl. contacts, segments, filters, sort, pagination, segment counts), export csv/xlsx, create (quick/advanced with contacts+billing), get (stats, activity), patch; contacts CRUD + profile; billing entities CRUD (read: admin+account manager); logo/contact photo in GridFS (blobstore.py, magic-byte checked, 2MB); drafts (/api/customer-drafts); per-user saved views (/api/customer-views); /api/customer-settings (prefix, industries, categories, tags, sources, currencies, custom statuses).
+- Data: clients extended (code, lifecycle_status, priority, industry, ... created_by/updated_by), new collections customer_contacts, customer_billing_entities, customer_drafts, customer_views, customer_settings, schema_migrations, blobs.files/chunks. Non-destructive migration customer360_v1 backfilled code/lifecycle for existing clients. Client hard delete + agency delete + client export include new data.
+- Frontend: Customers.jsx (list), CustomerNew.jsx (wizard), CustomerProfile.jsx (grouped subnav; old SLA/portal panel kept under "Çalışma Alanı ve Portal"), ContactProfile.jsx, Settings customer panel; i18n_customers.js TR/EN.
+- Tested: iteration_7 (32/33 → fixed; 66/66 rerun).
+### Remaining phases
+- P2 Contracts (versions, representatives, GridFS attachments, calendar, renewal reminders via cron), P3 Services & Finance, P4 Marketing & Ops, P5 Portal/onboarding/timeline/automation/reports/custom fields, P6 Health score + AI, P7 production readiness.
+- Notes: app has no dark mode today (light only); full EN translation of older screens still partial.
+
 ## Backlog
 - P0: notification preferences; SLA 2h escalation verified on real time; full EN translation of all pages.
 - P1: full EN translation of all pages; AI services (brief completion, plan import XLSX/CSV, task suggestions, weekly report text); report snapshots; PDF export.

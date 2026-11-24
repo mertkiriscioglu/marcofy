@@ -318,14 +318,16 @@ async def _enrich(p, items):
     owners = {u["user_id"]: u.get("name") for u in await db.users.find(
         {"user_id": {"$in": [c.get("account_owner_user_id") for c in items if c.get("account_owner_user_id")]}},
         {"_id": 0, "user_id": 1, "name": 1}).to_list(1000)}
+    tasks = {r["_id"]: r["n"] for r in await db.tasks.aggregate([
+        {"$match": {"agency_id": p["agency_id"], "client_id": {"$in": ids}, "deleted_at": None, "status": {"$nin": ["completed", "cancelled"]}}},
+        {"$group": {"_id": "$client_id", "n": {"$sum": 1}}}]).to_list(None)}
     for c in items:
         pc = prim.get(c["id"]) or {}
         c["primary_contact_name"] = pc.get("full_name", "")
         c["primary_contact_email"] = pc.get("email") or ""
         c["account_owner_name"] = owners.get(c.get("account_owner_user_id"), "")
         c["has_logo"] = bool(c.pop("logo_blob_id", None))
-        c["open_tasks"] = await db.tasks.count_documents({"agency_id": p["agency_id"], "client_id": c["id"], "deleted_at": None,
-                                                          "status": {"$nin": ["completed", "cancelled"]}})
+        c["open_tasks"] = tasks.get(c["id"], 0)
     return items
 
 
@@ -339,9 +341,10 @@ async def list_customers(p: dict = Depends(require("client:read")), q: str = "",
     total = await db.clients.count_documents(query)
     cur = db.clients.find(query, LIST_FIELDS).sort(SORTS.get(sort, "name"), 1 if order == "asc" else -1).skip((page - 1) * page_size).limit(page_size)
     items = await _enrich(p, await cur.to_list(page_size))
-    counts = {k: await db.clients.count_documents({**(await scope(p, "clients")), "deleted_at": None, "lifecycle_status": {"$in": v}})
-              for k, v in SEGMENTS.items()}
-    counts["all"] = await db.clients.count_documents({**(await scope(p, "clients")), "deleted_at": None})
+    base = {**(await scope(p, "clients")), "deleted_at": None}
+    by_status = {r["_id"]: r["n"] for r in await db.clients.aggregate([{"$match": base}, {"$group": {"_id": "$lifecycle_status", "n": {"$sum": 1}}}]).to_list(None)}
+    counts = {k: sum(by_status.get(s, 0) for s in v) for k, v in SEGMENTS.items()}
+    counts["all"] = sum(by_status.values())
     drafts = await db.customer_drafts.count_documents({"agency_id": p["agency_id"]}) if can(p, "client:manage") else 0
     return {"items": items, "total": total, "page": page, "page_size": page_size, "segment_counts": counts, "drafts": drafts}
 
@@ -420,6 +423,9 @@ async def create_customer(body: CustomerCreate, p: dict = Depends(require("clien
     billing = [_billing_doc(p, doc["id"], b) for b in body.billing]
     if billing and not any(b["is_default"] for b in billing):
         billing[0]["is_default"] = True
+    seen = False
+    for b in billing:
+        b["is_default"], seen = (b["is_default"] and not seen), seen or b["is_default"]
     if contacts:
         await db.customer_contacts.insert_many([dict(c) for c in contacts])
     if billing:
@@ -593,6 +599,10 @@ async def update_contact(cid: str, ctid: str, body: ContactPatch, p: dict = Depe
     await db.customer_contacts.update_one({"id": ctid, "agency_id": p["agency_id"]}, {"$set": upd})
     if upd.get("is_primary"):
         await _only_one("customer_contacts", p["agency_id"], cid, "is_primary", ctid)
+    elif upd.get("is_primary") is False and ct.get("is_primary"):
+        nxt = await db.customer_contacts.find_one({"agency_id": p["agency_id"], "client_id": cid, "deleted_at": None, "id": {"$ne": ctid}}, {"_id": 0, "id": 1})
+        if nxt:
+            await db.customer_contacts.update_one({"id": nxt["id"]}, {"$set": {"is_primary": True}})
     await audit(p, "customer_contact", ctid, "updated", None, {k: v for k, v in upd.items() if k not in ("internal_notes", "updated_at", "updated_by")})
     return await _contact(p, cid, ctid)
 

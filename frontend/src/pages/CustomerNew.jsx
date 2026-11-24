@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Progress } from "../components/ui/progress";
 import { PageHeader, Panel } from "../components/common";
-import { useApi, errMsg } from "../lib/workspace";
+import { useApi, useWorkspace, errMsg } from "../lib/workspace";
 import { useLang } from "../lib/i18n";
 import { useStaff } from "../lib/options";
 import { useCustomerSettings, SpecForm, companySpec, contactSpec, billingSpec, EMPTY_CONTACT, EMPTY_BILLING, clean } from "../components/customers/shared";
@@ -53,7 +53,8 @@ export default function CustomerNew() {
   const api = useApi();
   const nav = useNavigate();
   const { t } = useLang();
-  const settings = useCustomerSettings();
+  const { can } = useWorkspace();
+  const allowed = can("client:manage");
   const staff = useStaff();
   const [params] = useSearchParams();
   const [mode, setMode] = useState("quick");
@@ -61,8 +62,9 @@ export default function CustomerNew() {
   const [data, setData] = useState(EMPTY);
   const [draftId, setDraftId] = useState(params.get("draft"));
   const [busy, setBusy] = useState(false);
+  const settings = useCustomerSettings();
   useEffect(() => {
-    if (draftId) {
+    if (draftId && allowed) {
       api.get(`/customer-drafts/${draftId}`).then((r) => { setMode(r.data.mode); setStep(r.data.step); setData({ ...EMPTY, ...r.data.data }); })
         .catch((e) => { toast.error(errMsg(e)); setDraftId(null); });
     }
@@ -89,6 +91,7 @@ export default function CustomerNew() {
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   const cur = steps[Math.min(step, steps.length - 1)];
+  if (!allowed) return <Panel testid="wizard-no-permission"><p className="text-sm text-muted-foreground">{t("wiz.noPermission")}</p></Panel>;
   return (
     <div className="max-w-5xl">
       <PageHeader title={t("cust.new")} subtitle={t(mode === "quick" ? "wiz.quickHint" : "wiz.advancedHint")}>

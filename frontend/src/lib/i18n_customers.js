@@ -29,7 +29,7 @@ const tr = {
   "f.address": "Açık adres", "f.phone": "Kurumsal telefon", "f.email": "Kurumsal e-posta", "f.parent_company": "Bağlı olduğu şirket",
   "f.subsidiaries": "Bağlı şirketler", "f.acquisition_source": "Kazanım kaynağı", "f.referred_by": "Referans veren",
   "f.acquired_on": "Kazanım tarihi", "f.lifecycle_status": "Müşteri durumu", "f.priority": "Öncelik", "f.category": "Kategori",
-  "f.tags": "Etiketler", "f.internal_notes": "İç notlar (yalnızca ajans)", "f.account_owner": "Müşteri sorumlusu",
+  "f.tags": "Etiketler", "f.internal_notes": "İç notlar (yalnızca ajans)", "f.account_owner": "Müşteri sorumlusu", "f.account_owner_user_id": "Müşteri sorumlusu",
   "f.code": "Müşteri kodu", "f.commaHint": "Virgülle ayırın", "f.select": "Seçin",
   "size.micro": "Mikro (1-9)", "size.small": "Küçük (10-49)", "size.medium": "Orta (50-249)", "size.large": "Büyük (250-999)", "size.enterprise": "Kurumsal (1000+)",
   "c.first_name": "Ad", "c.last_name": "Soyad", "c.job_title": "Unvan", "c.department": "Departman", "c.company_name": "Şirket",
@@ -65,6 +65,10 @@ const tr = {
   "set.title": "Müşteri ayarları", "set.prefix": "Müşteri kodu öneki", "set.industries": "Sektörler", "set.categories": "Kategoriler",
   "set.tags": "Etiketler", "set.sources": "Kazanım kaynakları", "set.currencies": "Para birimleri", "set.customStatuses": "Ek müşteri durumları",
   "set.customHint": "Her satıra bir durum: anahtar=Etiket (ör. pilot=Pilot Müşteri)",
+  "ent.client": "Müşteri", "ent.customer_contact": "Yetkili kişi", "ent.customer_billing": "Fatura bilgisi", "ent.membership": "Üyelik",
+  "act.created": "oluşturuldu", "act.updated": "güncellendi", "act.deleted": "silindi", "act.status_changed": "durumu değişti",
+  "act.logo_uploaded": "logo yüklendi", "act.photo_uploaded": "fotoğraf yüklendi", "act.exported": "dışa aktarıldı", "act.invited": "davet edildi",
+  "wiz.noPermission": "Müşteri oluşturma yetkiniz yok.",
 };
 
 const en = {
@@ -98,7 +102,7 @@ const en = {
   "f.address": "Full address", "f.phone": "Corporate phone", "f.email": "Corporate email", "f.parent_company": "Parent company",
   "f.subsidiaries": "Subsidiaries", "f.acquisition_source": "Acquisition source", "f.referred_by": "Referred by",
   "f.acquired_on": "Acquisition date", "f.lifecycle_status": "Customer status", "f.priority": "Priority", "f.category": "Category",
-  "f.tags": "Tags", "f.internal_notes": "Internal notes (agency only)", "f.account_owner": "Account manager",
+  "f.tags": "Tags", "f.internal_notes": "Internal notes (agency only)", "f.account_owner": "Account manager", "f.account_owner_user_id": "Account manager",
   "f.code": "Customer code", "f.commaHint": "Separate with commas", "f.select": "Select",
   "size.micro": "Micro (1-9)", "size.small": "Small (10-49)", "size.medium": "Medium (50-249)", "size.large": "Large (250-999)", "size.enterprise": "Enterprise (1000+)",
   "c.first_name": "First name", "c.last_name": "Last name", "c.job_title": "Job title", "c.department": "Department", "c.company_name": "Company",
@@ -134,6 +138,10 @@ const en = {
   "set.title": "Customer settings", "set.prefix": "Customer code prefix", "set.industries": "Industries", "set.categories": "Categories",
   "set.tags": "Tags", "set.sources": "Acquisition sources", "set.currencies": "Currencies", "set.customStatuses": "Additional customer statuses",
   "set.customHint": "One status per line: key=Label (e.g. pilot=Pilot Customer)",
+  "ent.client": "Customer", "ent.customer_contact": "Contact", "ent.customer_billing": "Billing entity", "ent.membership": "Membership",
+  "act.created": "created", "act.updated": "updated", "act.deleted": "deleted", "act.status_changed": "status changed",
+  "act.logo_uploaded": "logo uploaded", "act.photo_uploaded": "photo uploaded", "act.exported": "exported", "act.invited": "invited",
+  "wiz.noPermission": "You don't have permission to create customers.",
 };
 
 export const CUSTOMER_DICT = { tr, en };

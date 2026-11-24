@@ -136,7 +136,7 @@ export function ClientDetail({ id, onClose, staff, onChanged, onDelete }) {
   const nameOf = (uid) => staff.find((s) => s.user_id === uid)?.name || "—";
   return (
     <div className="space-y-6 mt-6">
-      <div className="flex flex-wrap gap-2"><StatusBadge status={c.status} /><Tone>{c.sector || "Sektör yok"}</Tone></div>
+      <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Portal erişimi:</span><StatusBadge status={c.status} /><Tone>{c.sector || "Sektör yok"}</Tone></div>
       {edit ? (
         <div className="space-y-4">
           <Field label="Müşteri adı"><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>

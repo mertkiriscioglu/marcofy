@@ -1,0 +1,50 @@
+{
+  "summary": "Customer 360 Phase 1 tested end-to-end. Backend: new suite tests/test_customers_phase1.py (33 tests) passes 32/33. Full regression (189 tests) ran: 186 passed; the 2 test_client_export failures came from the old test expecting the previous sheet list (new sheets 'Yetkili kişiler'/'Fatura bilgileri'). I updated that test and it now passes 16/16. The one real backend bug: advanced create keeps several default billing entities. UI tested with real Clerk login (bl.admin, bl.designer): list (segments, search, card/table toggle, columns, status filter + clear, CSV export download, saved view via prompt, EN/TR toggle), quick wizard -> profile (BLA-00xx), advanced wizard with contact+billing -> save draft -> Drafts tab continue -> create (draft consumed), profile company edit + status change, contact add dialog -> contact profile + photo upload, billing add (invalid tax id rejected, valid saved), logo upload (valid shown, fake png -> 415 toast), workspace tab with delete button, activity tab, Settings customer panel (prefix BLA). Specialist: no new/drafts/edit controls; billing hidden by backend.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/customers (advanced, billing[])", "issue": "If more than one billing entry has is_default=true, all of them stay default (2 defaults persisted). Contacts get deduplicated for is_primary but billing does not. Fix: after the 'if billing and not any(...)' block, keep only the first is_default (same loop as contacts).", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/customers", "issue": "The legacy 'status' field is always hard-set to 'active' whatever lifecycle_status is. The Workspace & Portal tab (old client panel) shows 'Aktif' while the header shows 'Potansiyel' for a prospect customer. Either derive status from lifecycle_status or show lifecycle_status in the workspace panel."},
+      {"endpoint": "Pydantic 422 messages", "issue": "Field-validator errors reach the UI with the 'Value error, ' prefix (e.g. toast 'Value error, Vergi kimlik numarası 10 veya 11 haneli olmalı'). Strip it in errMsg or in the exception handler."},
+      {"endpoint": "PATCH /api/customers/{id}/contacts/{ctid}", "issue": "Setting is_primary=false on the only primary contact leaves the customer with no primary contact; nothing promotes another one (delete does reassign)."},
+      {"endpoint": "GET /api/customers", "issue": "N+1 queries: _enrich runs count_documents on tasks once per row, and there are 5 extra segment count queries per request. Fine for now but slow with page_size=100 and in exports (up to 5000 rows means 5000 queries). Use one aggregate."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Wizard/Company form account owner field", "issue": "The label shows the raw i18n key 'F.ACCOUNT_OWNER_USER_ID'. The spec key is account_owner_user_id but i18n only defines 'f.account_owner'. Add 'f.account_owner_user_id' in TR and EN (or map the label).", "selector": "[data-testid='company-account_owner_user_id']", "priority": "MEDIUM"},
+      {"component": "CustomerProfile billing card", "issue": "<Tone> (div) rendered inside <p> (line ~180, billing-card title). React warns 'div cannot be a descendant of p' (hydration warning in console).", "selector": "[data-testid^='billing-card-']", "priority": "LOW"},
+      {"component": "Activity lists (profile overview/activity tab, contact profile)", "issue": "Shows raw entity/action keys such as 'client · logo_uploaded' and 'customer_billing · created'. These are not localized TR/EN.", "selector": "[data-testid='activity-list']", "priority": "LOW"},
+      {"component": "/a/clients/new route", "issue": "Specialist / account_manager can open the wizard directly by URL (there is no can('client:manage') guard). The create/draft calls would then 403. Redirect them or show a no-permission state.", "selector": "[data-testid='wizard-mode']", "priority": "LOW"},
+      {"component": "CustomerProfile subnav", "issue": "The Fatura Bilgileri (billing) tab is still shown to specialist although billing_visible=false. Hide it or show an explicit no-access message.", "selector": "[data-testid='customer-tab-billing']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Customers list > Drafts segment", "issue": ["While the Drafts segment is open, the count next to other segments and the drafts count is blank because the /customers list is not loaded on that tab (minor)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_customers_phase1.py", "/app/backend/tests/test_client_export.py", "/app/test_reports/pytest/pytest_results.xml", "/app/test_reports/pytest/customers_phase1.xml"],
+  "action_items": [
+    "Deduplicate is_default in create_customer billing list so that only one default exists (test_advanced_create_primary_and_default).",
+    "Add i18n key f.account_owner_user_id (TR: Müşteri sorumlusu, EN: Account manager) or rename the spec key.",
+    "Keep legacy clients.status in line with lifecycle_status, or show lifecycle_status in the workspace panel.",
+    "Strip the 'Value error, ' prefix from 422 messages shown in toasts.",
+    "Optional: localize activity action labels, guard /a/clients/new for non-managers, hide the billing tab for specialist, fix <div> inside <p> in the billing card."
+  ],
+  "critical_code_review_comments": [
+    "routes_customers.py is 787 lines, over the 700 line guideline. Split it into models / list+export / contacts+billing / drafts+views+settings modules.",
+    "create_customer: billing is_default is not deduplicated (contacts are).",
+    "_enrich does an N+1 open_tasks count, and export can do 5000 queries.",
+    "update_contact: unsetting is_primary leaves no primary contact.",
+    "_safe_cell also prefixes values starting with '-', so legit text such as '-' placeholders gets a leading quote. Acceptable but note it.",
+    "Customer code counter is shared per agency: changing code_prefix keeps the same sequence (e.g. XYZ-0052). That is probably intended; document it."
+  ],
+  "updated_files": ["/app/backend/tests/test_customers_phase1.py (new)", "/app/backend/tests/test_client_export.py (sheet list updated for the 2 new sheets)", "/app/scripts/clerk_ticket.py (new helper: prints Clerk sign-in ticket for UI login)"],
+  "success_rate": {"backend": "97% (32/33 new; full regression 188/189 after export test update)", "frontend": "~92% (all core flows work; label/i18n and minor UX issues)"},
+  "seed_data_creation": "None persistent. All TEST_ customers created by tests/UI were hard-deleted by id via DELETE /api/clients/{id}, along with the TEST_UIView saved view. customer-settings custom_statuses were restored and code_prefix stays BLA. [DEMO] Nova Kozmetik, [DEMO] Marmara Gıda and Arksoft are intact and untouched.",
+  "test_credentials": "From /app/memory/test_credentials.md (bl.admin, bl.am, bl.designer, client users, otheragency.admin). UI login: /root/.venv/bin/python /app/scripts/clerk_ticket.py <email>, then open /sign-in?__clerk_ticket=<ticket>.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && pytest tests/test_customers_phase1.py -n 0. The only failing test is the billing default dedupe bug. Platform-admin POST /api/platform/agencies/{aid}/clients code assignment was verified only by code review (it calls customer_defaults); there is still no platform test user. UI testids verified: company-edit form uses the company-edit-<field> prefix, and the wizard uses company-<field>, contact-<i>-<field>, billing-<i>-<field>, contact-form-<field>, billing-form-<field>."
+}
