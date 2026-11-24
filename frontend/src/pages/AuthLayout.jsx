@@ -18,7 +18,13 @@ export default function AuthLayout({ children }) {
             ))}
           </div>
         </div>
-        <p className="text-xs text-zinc-500 relative">Yalnızca davet edilen kullanıcılar çalışma alanlarına erişebilir.</p>
+        <div className="relative space-y-1">
+          <p className="text-xs text-zinc-500">Yalnızca davet edilen kullanıcılar çalışma alanlarına erişebilir.</p>
+          <p className="text-xs text-zinc-500" data-testid="auth-group-note">
+            Marcofy is member of Blacklion IT Marketing Agency Group ®{" "}
+            <a href="https://www.blacklionarts.com" target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white transition-colors" data-testid="auth-group-link">www.blacklionarts.com</a>
+          </p>
+        </div>
       </div>
       <div className="flex flex-col items-center justify-center p-6 gap-6">
         <div className="lg:hidden text-center">
