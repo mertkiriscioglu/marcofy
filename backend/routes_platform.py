@@ -81,9 +81,11 @@ async def delete_agency(aid: str, body: ConfirmIn, user: dict = Depends(require_
     paths = [f["storage_path"] for f in await db.files.find(q, {"_id": 0, "storage_path": 1}).to_list(100000) if f.get("storage_path")]
     removed = 0
     for coll in await db.list_collection_names():
-        if coll not in ("agencies", "users"):
+        if coll not in ("agencies", "users") and not coll.startswith("blobs."):
             removed += (await db[coll].delete_many(q)).deleted_count
     await db.agencies.delete_one({"id": aid})
+    from blobstore import delete_blobs
+    removed += await delete_blobs(aid)
     for path in paths:
         await asyncio.to_thread(delete_object, path)
     await _audit(user, "__platform__", "agency", aid, "tenant_permanently_deleted", {"name": a["name"], "records_removed": removed + 1})
@@ -174,6 +176,8 @@ async def create_client(aid: str, body: PlatformClientIn, user: dict = Depends(r
     doc = {"id": new_id(), "agency_id": aid, "name": body.name.strip(), "sector": body.sector or "", "contract_note": "",
            "account_owner_user_id": None, "team_user_ids": [], "sla": merge_sla(None), "internal_notes": "",
            "status": "active", "created_at": now_iso()}
+    from routes_customers import customer_defaults
+    doc.update(await customer_defaults(aid, body.sector))
     await db.clients.insert_one(dict(doc))
     await _audit(user, aid, "client", doc["id"], "created", {"name": doc["name"]})
     if body.admin_email:

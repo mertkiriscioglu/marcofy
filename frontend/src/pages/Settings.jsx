@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CustomerSettingsPanel } from "../components/customers/SettingsPanel";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -94,6 +95,7 @@ export default function SettingsPage() {
       <PageHeader title={client ? "Ekibim" : "Ayarlar"} subtitle={client ? "Müşteri ekibinizi davet edin ve rollerini yönetin." : "Saat dilimi ve haftalık özet ayarları. Ekip yönetimi 'Ekip & İş Yükü' sayfasındadır."} />
       {client && <Team side="client" />}
       {can("settings:manage") && <Digest />}
+      {can("settings:manage") && <CustomerSettingsPanel />}
     </div>
   );
 }

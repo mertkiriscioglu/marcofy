@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from "react";
+import { CUSTOMER_DICT } from "./i18n_customers";
 
 const DICT = {
   tr: {
@@ -19,6 +20,7 @@ const DICT = {
     "dash.upcomingApprovals": "Bekleyen onaylar", "dash.noApprovals": "Bekleyen onay yok.", "dash.campaigns": "Yaklaşan kampanyalar",
     "dash.noCampaigns": "Yaklaşan kampanya yok.", "dash.welcome": "Hoş geldiniz",
     "lang.toggle": "EN",
+    ...CUSTOMER_DICT.tr,
   },
   en: {
     "nav.dashboard": "Dashboard", "nav.clients": "Clients", "nav.projects": "Projects", "nav.myTasks": "My Tasks",
@@ -38,6 +40,7 @@ const DICT = {
     "dash.upcomingApprovals": "Pending approvals", "dash.noApprovals": "No pending approvals.", "dash.campaigns": "Upcoming campaigns",
     "dash.noCampaigns": "No upcoming campaigns.", "dash.welcome": "Welcome",
     "lang.toggle": "TR",
+    ...CUSTOMER_DICT.en,
   },
 };
 

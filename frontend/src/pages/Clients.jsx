@@ -107,7 +107,7 @@ function CreateClient({ open, onOpenChange, onDone, staff }) {
   );
 }
 
-function ClientDetail({ id, onClose, staff, onChanged, onDelete }) {
+export function ClientDetail({ id, onClose, staff, onChanged, onDelete }) {
   const api = useApi();
   const { can } = useWorkspace();
   const isAdmin = can("client:manage");

@@ -21,7 +21,7 @@ SHEETS = [("Müşteri", "clients"), ("Projeler", "projects"), ("Görevler", "tas
           ("Kampanyalar", "campaigns"), ("Plan versiyonları", "plan_versions"), ("Plan içe aktarmaları", "plan_imports"),
           ("İçerikler", "content_items"), ("İçerik versiyonları", "artifact_versions"), ("Onay talepleri", "approval_cycles"),
           ("Onay kararları", "approval_decisions"), ("Acil talepler", "requests"), ("Dosyalar", "files"),
-          ("Müşteri kullanıcıları", "memberships")]
+          ("Müşteri kullanıcıları", "memberships"), ("Yetkili kişiler", "customer_contacts"), ("Fatura bilgileri", "customer_billing_entities")]
 _ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 

@@ -9,7 +9,10 @@ import Shell from "./components/Shell";
 import AuthLayout from "./pages/AuthLayout";
 import WorkspaceSelect from "./pages/WorkspaceSelect";
 import Overview from "./pages/Overview";
-import Clients from "./pages/Clients";
+import Customers from "./pages/Customers";
+import CustomerNew from "./pages/CustomerNew";
+import CustomerProfile from "./pages/CustomerProfile";
+import ContactProfile from "./pages/ContactProfile";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Requests from "./pages/Requests";
@@ -73,7 +76,10 @@ function App() {
           <Route path="/" element={<Protected><Home /></Protected>} />
           <Route path="/workspaces" element={<Protected><WorkspaceSelect /></Protected>} />
           <Route path="/a/overview" element={A(<Overview />)} />
-          <Route path="/a/clients" element={A(<Clients />)} />
+          <Route path="/a/clients" element={A(<Customers />)} />
+          <Route path="/a/clients/new" element={A(<CustomerNew />)} />
+          <Route path="/a/clients/:id" element={A(<CustomerProfile />)} />
+          <Route path="/a/clients/:id/contacts/:ctid" element={A(<ContactProfile />)} />
           <Route path="/a/projects" element={A(<Projects />)} />
           <Route path="/a/tasks" element={A(<Tasks />)} />
           <Route path="/a/requests" element={A(<Requests />)} />

@@ -277,6 +277,8 @@ async def create_client(body: ClientIn, p: dict = Depends(require("client:manage
            "contract_note": body.contract_note, "account_owner_user_id": body.account_owner_user_id,
            "team_user_ids": team, "sla": merge_sla(body.sla.model_dump() if body.sla else None),
            "internal_notes": body.internal_notes, "status": "active", "created_at": now_iso()}
+    from routes_customers import customer_defaults
+    doc.update(await customer_defaults(p["agency_id"], body.sector))
     await db.clients.insert_one(dict(doc))
     await audit(p, "client", doc["id"], "created", None, {"name": doc["name"]})
     return doc
@@ -379,7 +381,7 @@ async def delete_project(pid: str, p: dict = Depends(require("project:manage")))
 
 
 CLIENT_OWNED = ("projects", "tasks", "campaigns", "content_items", "requests", "files", "artifact_versions",
-                "approval_cycles", "plan_versions", "plan_imports", "comments")
+                "approval_cycles", "plan_versions", "plan_imports", "comments", "customer_contacts", "customer_billing_entities")
 SUMMARY_KEYS = {"projects": "projects", "tasks": "tasks", "campaigns": "campaigns", "content_items": "content_items",
                 "approval_cycles": "approvals", "requests": "requests", "files": "files"}
 
@@ -443,6 +445,8 @@ async def purge_client(p, c):
         {"entity_id": {"$in": id_list}}, {"new.client_id": cid}, {"old.client_id": cid}]})).deleted_count
     users = (await db.memberships.delete_many({"agency_id": aid, "client_id": cid, "side": "client"})).deleted_count
     await db.clients.delete_one({"id": cid, "agency_id": aid})
+    from blobstore import delete_blobs
+    removed += await delete_blobs(aid, cid)
     for path in paths:
         await asyncio.to_thread(delete_object, path)
     summary = {**counts, "client_users": users, "records_removed": removed + users + 1}
