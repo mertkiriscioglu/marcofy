@@ -1,8 +1,8 @@
 export default function AuthLayout({ children }) {
   return (
     <div className="min-h-screen grid lg:grid-cols-2 grain">
-      <div className="hidden lg:flex flex-col justify-between p-12 border-r bg-[#0b0b0d] text-white relative overflow-hidden">
-        <div className="absolute -right-32 -top-32 w-[28rem] h-[28rem] rounded-full bg-primary/10 blur-3xl" />
+      <div className="hidden lg:flex flex-col justify-between p-12 border-r bg-gradient-to-b from-[#0a1a4a] via-[#070d24] to-black text-white relative overflow-hidden">
+        <div className="absolute -right-32 -top-32 w-[28rem] h-[28rem] rounded-full bg-[#1e3a8a]/30 blur-3xl" />
         <img src="/brand/marcofy-logo.webp" alt="Marcofy" className="h-12 w-auto relative self-start" data-testid="auth-brand-logo" />
         <div className="relative space-y-6 max-w-lg">
           <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.05]">
