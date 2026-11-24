@@ -21,13 +21,13 @@ export default function AuthLayout({ children }) {
             Yapay Zekâ Destekli Yeni Nesil <span className="text-primary">Pazarlama Operasyon ve Yönetim Platformu</span>
           </h1>
           <p className="text-zinc-400">Ajans ekibi, müşteri ekipleri ve serbest çalışanlar için güvenli, izole çalışma alanı.</p>
-          <div className="space-y-4" data-testid="auth-highlights">
+          <div className="space-y-3" data-testid="auth-highlights">
             {HIGHLIGHTS.map(({ icon: Icon, title, text }, i) => (
-              <div key={title} className="flex gap-4 border-l-2 border-primary/60 pl-4" data-testid={`auth-highlight-${i}`}>
-                <Icon className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <div key={title} className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-sm p-4 hover:border-primary/50 hover:bg-white/[0.07] transition-colors" data-testid={`auth-highlight-${i}`}>
+                <div className="w-9 h-9 rounded-lg bg-primary/15 grid place-items-center shrink-0"><Icon className="w-[18px] h-[18px] text-primary" /></div>
                 <div>
-                  <p className="font-heading font-bold text-base text-white">{title}</p>
-                  <p className="text-sm text-zinc-400 mt-1">{text}</p>
+                  <p className="font-heading font-bold text-[15px] text-white">{title}</p>
+                  <p className="text-[13px] leading-snug text-zinc-400 mt-1">{text}</p>
                 </div>
               </div>
             ))}
